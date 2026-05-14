@@ -407,6 +407,8 @@ components:
           type: string
         avatarUrl:
           type: ["string", "null"]
+        bannerUrl:
+          type: ["string", "null"]
         bio:
           type: ["string", "null"]
         followerCount:
@@ -417,6 +419,10 @@ components:
           type: integer
         isFollowing:
           type: boolean
+        pinnedPost:
+          oneOf:
+            - $ref: "#/components/schemas/Post"
+            - type: "null"
         createdAt:
           type: string
 
@@ -428,6 +434,10 @@ components:
         bio:
           type: ["string", "null"]
         avatarUrl:
+          type: ["string", "null"]
+        bannerUrl:
+          type: ["string", "null"]
+        pinnedPostId:
           type: ["string", "null"]
 
     Post:

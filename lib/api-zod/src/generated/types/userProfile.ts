@@ -5,6 +5,7 @@
  * W87 Social Network API
  * OpenAPI spec version: 0.1.0
  */
+import type { Post } from "./post";
 
 export interface UserProfile {
   id: string;
@@ -13,10 +14,13 @@ export interface UserProfile {
   /** @nullable */
   avatarUrl?: string | null;
   /** @nullable */
+  bannerUrl?: string | null;
+  /** @nullable */
   bio?: string | null;
   followerCount: number;
   followingCount: number;
   postCount: number;
   isFollowing: boolean;
+  pinnedPost?: Post | null;
   createdAt: string;
 }

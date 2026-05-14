@@ -12,4 +12,8 @@ export interface ProfileUpdate {
   bio?: string | null;
   /** @nullable */
   avatarUrl?: string | null;
+  /** @nullable */
+  bannerUrl?: string | null;
+  /** @nullable */
+  pinnedPostId?: string | null;
 }

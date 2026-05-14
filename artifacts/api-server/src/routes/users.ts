@@ -6,18 +6,48 @@ import { UpdateProfileBody } from "@workspace/api-zod";
 
 const router: IRouter = Router();
 
+async function fetchPinnedPost(pinnedPostId: string | null, viewerId: string) {
+  if (!pinnedPostId) return null;
+  const [post] = await db.select().from(postsTable).where(eq(postsTable.id, pinnedPostId));
+  if (!post) return null;
+  const [author] = await db.select().from(usersTable).where(eq(usersTable.id, post.authorId));
+  if (!author) return null;
+  const [like] = await db.select().from(likesTable).where(and(eq(likesTable.postId, post.id), eq(likesTable.userId, viewerId)));
+  return {
+    id: post.id,
+    content: post.content,
+    imageUrl: post.imageUrl,
+    parentId: post.parentId,
+    likeCount: post.likeCount,
+    replyCount: post.replyCount,
+    isLiked: !!like,
+    createdAt: post.createdAt.toISOString(),
+    author: {
+      id: author.id,
+      username: author.username,
+      displayName: author.displayName,
+      avatarUrl: author.avatarUrl,
+      bio: author.bio,
+      createdAt: author.createdAt.toISOString(),
+    },
+  };
+}
+
 router.get("/users/me/profile", requireAuth, async (req: AuthenticatedRequest, res): Promise<void> => {
   const user = req.userRecord!;
+  const pinnedPost = await fetchPinnedPost(user.pinnedPostId ?? null, user.id);
   res.json({
     id: user.id,
     username: user.username,
     displayName: user.displayName,
     avatarUrl: user.avatarUrl,
+    bannerUrl: user.bannerUrl,
     bio: user.bio,
     followerCount: user.followerCount,
     followingCount: user.followingCount,
     postCount: user.postCount,
     isFollowing: false,
+    pinnedPost,
     createdAt: user.createdAt.toISOString(),
   });
 });
@@ -30,22 +60,37 @@ router.patch("/users/me/profile", requireAuth, async (req: AuthenticatedRequest,
   }
 
   const userId = req.userId!;
+
+  // Validate pinnedPostId belongs to this user if provided
+  if (parsed.data.pinnedPostId) {
+    const [post] = await db.select({ id: postsTable.id, authorId: postsTable.authorId })
+      .from(postsTable).where(eq(postsTable.id, parsed.data.pinnedPostId));
+    if (!post || post.authorId !== userId) {
+      res.status(400).json({ error: "Can only pin your own posts" });
+      return;
+    }
+  }
+
   const [updated] = await db
     .update(usersTable)
     .set(parsed.data)
     .where(eq(usersTable.id, userId))
     .returning();
 
+  const pinnedPost = await fetchPinnedPost(updated.pinnedPostId ?? null, userId);
+
   res.json({
     id: updated.id,
     username: updated.username,
     displayName: updated.displayName,
     avatarUrl: updated.avatarUrl,
+    bannerUrl: updated.bannerUrl,
     bio: updated.bio,
     followerCount: updated.followerCount,
     followingCount: updated.followingCount,
     postCount: updated.postCount,
     isFollowing: false,
+    pinnedPost,
     createdAt: updated.createdAt.toISOString(),
   });
 });
@@ -110,16 +155,20 @@ router.get("/users/:username", requireAuth, async (req: AuthenticatedRequest, re
     .from(followsTable)
     .where(and(eq(followsTable.followerId, currentUserId), eq(followsTable.followingId, user.id)));
 
+  const pinnedPost = await fetchPinnedPost(user.pinnedPostId ?? null, currentUserId);
+
   res.json({
     id: user.id,
     username: user.username,
     displayName: user.displayName,
     avatarUrl: user.avatarUrl,
+    bannerUrl: user.bannerUrl,
     bio: user.bio,
     followerCount: user.followerCount,
     followingCount: user.followingCount,
     postCount: user.postCount,
     isFollowing: !!follow,
+    pinnedPost,
     createdAt: user.createdAt.toISOString(),
   });
 });

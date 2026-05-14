@@ -20,29 +20,6 @@ export interface User {
   createdAt: string;
 }
 
-export interface UserProfile {
-  id: string;
-  username: string;
-  displayName: string;
-  /** @nullable */
-  avatarUrl?: string | null;
-  /** @nullable */
-  bio?: string | null;
-  followerCount: number;
-  followingCount: number;
-  postCount: number;
-  isFollowing: boolean;
-  createdAt: string;
-}
-
-export interface ProfileUpdate {
-  displayName?: string;
-  /** @nullable */
-  bio?: string | null;
-  /** @nullable */
-  avatarUrl?: string | null;
-}
-
 export interface Post {
   id: string;
   content: string;
@@ -55,6 +32,36 @@ export interface Post {
   /** @nullable */
   imageUrl?: string | null;
   createdAt: string;
+}
+
+export interface UserProfile {
+  id: string;
+  username: string;
+  displayName: string;
+  /** @nullable */
+  avatarUrl?: string | null;
+  /** @nullable */
+  bannerUrl?: string | null;
+  /** @nullable */
+  bio?: string | null;
+  followerCount: number;
+  followingCount: number;
+  postCount: number;
+  isFollowing: boolean;
+  pinnedPost?: Post | null;
+  createdAt: string;
+}
+
+export interface ProfileUpdate {
+  displayName?: string;
+  /** @nullable */
+  bio?: string | null;
+  /** @nullable */
+  avatarUrl?: string | null;
+  /** @nullable */
+  bannerUrl?: string | null;
+  /** @nullable */
+  pinnedPostId?: string | null;
 }
 
 export interface PostInput {

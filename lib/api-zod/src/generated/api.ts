@@ -154,11 +154,35 @@ export const GetUserProfileResponse = zod.object({
   username: zod.string(),
   displayName: zod.string(),
   avatarUrl: zod.string().nullish(),
+  bannerUrl: zod.string().nullish(),
   bio: zod.string().nullish(),
   followerCount: zod.number(),
   followingCount: zod.number(),
   postCount: zod.number(),
   isFollowing: zod.boolean(),
+  pinnedPost: zod
+    .union([
+      zod.object({
+        id: zod.string(),
+        content: zod.string(),
+        author: zod.object({
+          id: zod.string(),
+          username: zod.string(),
+          displayName: zod.string(),
+          avatarUrl: zod.string().nullish(),
+          bio: zod.string().nullish(),
+          createdAt: zod.string(),
+        }),
+        likeCount: zod.number(),
+        replyCount: zod.number(),
+        isLiked: zod.boolean(),
+        parentId: zod.string().nullish(),
+        imageUrl: zod.string().nullish(),
+        createdAt: zod.string(),
+      }),
+      zod.null(),
+    ])
+    .optional(),
   createdAt: zod.string(),
 });
 
@@ -212,6 +236,8 @@ export const UpdateProfileBody = zod.object({
   displayName: zod.string().optional(),
   bio: zod.string().nullish(),
   avatarUrl: zod.string().nullish(),
+  bannerUrl: zod.string().nullish(),
+  pinnedPostId: zod.string().nullish(),
 });
 
 export const UpdateProfileResponse = zod.object({
@@ -219,11 +245,35 @@ export const UpdateProfileResponse = zod.object({
   username: zod.string(),
   displayName: zod.string(),
   avatarUrl: zod.string().nullish(),
+  bannerUrl: zod.string().nullish(),
   bio: zod.string().nullish(),
   followerCount: zod.number(),
   followingCount: zod.number(),
   postCount: zod.number(),
   isFollowing: zod.boolean(),
+  pinnedPost: zod
+    .union([
+      zod.object({
+        id: zod.string(),
+        content: zod.string(),
+        author: zod.object({
+          id: zod.string(),
+          username: zod.string(),
+          displayName: zod.string(),
+          avatarUrl: zod.string().nullish(),
+          bio: zod.string().nullish(),
+          createdAt: zod.string(),
+        }),
+        likeCount: zod.number(),
+        replyCount: zod.number(),
+        isLiked: zod.boolean(),
+        parentId: zod.string().nullish(),
+        imageUrl: zod.string().nullish(),
+        createdAt: zod.string(),
+      }),
+      zod.null(),
+    ])
+    .optional(),
   createdAt: zod.string(),
 });
 
