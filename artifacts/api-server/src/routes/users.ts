@@ -63,18 +63,36 @@ router.post("/users/register", async (req: AuthenticatedRequest, res): Promise<v
     return;
   }
 
+  if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
+    res.status(400).json({ error: "Username must be 3–20 characters: letters, numbers, or underscores only." });
+    return;
+  }
+
   const [existing] = await db.select().from(usersTable).where(eq(usersTable.id, id));
   if (existing) {
     res.json({ user: existing });
     return;
   }
 
-  const [user] = await db
-    .insert(usersTable)
-    .values({ id, username, displayName, avatarUrl })
-    .returning();
+  const [takenByOther] = await db.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.username, username.toLowerCase()));
+  if (takenByOther) {
+    res.status(409).json({ error: `Username "@${username}" is already taken. Please choose another.` });
+    return;
+  }
 
-  res.status(201).json({ user });
+  try {
+    const [user] = await db
+      .insert(usersTable)
+      .values({ id, username: username.toLowerCase(), displayName, avatarUrl })
+      .returning();
+    res.status(201).json({ user });
+  } catch (err: any) {
+    if (err?.code === "23505") {
+      res.status(409).json({ error: `Username "@${username}" is already taken. Please choose another.` });
+    } else {
+      throw err;
+    }
+  }
 });
 
 router.get("/users/:username", requireAuth, async (req: AuthenticatedRequest, res): Promise<void> => {
