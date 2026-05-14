@@ -5,6 +5,7 @@
  * W87 Social Network API
  * OpenAPI spec version: 0.1.0
  */
+import type { ProfileUpdateLinksItem } from "./profileUpdateLinksItem";
 
 export interface ProfileUpdate {
   displayName?: string;
@@ -16,4 +17,5 @@ export interface ProfileUpdate {
   bannerUrl?: string | null;
   /** @nullable */
   pinnedPostId?: string | null;
+  links?: ProfileUpdateLinksItem[];
 }

@@ -43,6 +43,7 @@ router.get("/users/me/profile", requireAuth, async (req: AuthenticatedRequest, r
     avatarUrl: user.avatarUrl,
     bannerUrl: user.bannerUrl,
     bio: user.bio,
+    links: user.links ?? [],
     followerCount: user.followerCount,
     followingCount: user.followingCount,
     postCount: user.postCount,

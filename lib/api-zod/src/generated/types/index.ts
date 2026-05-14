@@ -23,6 +23,8 @@ export * from "./notificationType";
 export * from "./post";
 export * from "./postInput";
 export * from "./profileUpdate";
+export * from "./profileUpdateLinksItem";
 export * from "./unreadCount";
 export * from "./user";
 export * from "./userProfile";
+export * from "./userProfileLinksItem";

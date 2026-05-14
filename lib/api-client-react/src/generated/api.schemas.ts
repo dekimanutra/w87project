@@ -20,6 +20,11 @@ export interface User {
   createdAt: string;
 }
 
+export type UserProfileLinksItem = {
+  label: string;
+  url: string;
+};
+
 export interface Post {
   id: string;
   content: string;
@@ -44,6 +49,7 @@ export interface UserProfile {
   bannerUrl?: string | null;
   /** @nullable */
   bio?: string | null;
+  links?: UserProfileLinksItem[];
   followerCount: number;
   followingCount: number;
   postCount: number;
@@ -51,6 +57,11 @@ export interface UserProfile {
   pinnedPost?: Post | null;
   createdAt: string;
 }
+
+export type ProfileUpdateLinksItem = {
+  label: string;
+  url: string;
+};
 
 export interface ProfileUpdate {
   displayName?: string;
@@ -62,6 +73,7 @@ export interface ProfileUpdate {
   bannerUrl?: string | null;
   /** @nullable */
   pinnedPostId?: string | null;
+  links?: ProfileUpdateLinksItem[];
 }
 
 export interface PostInput {

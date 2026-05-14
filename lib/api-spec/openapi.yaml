@@ -411,6 +411,16 @@ components:
           type: ["string", "null"]
         bio:
           type: ["string", "null"]
+        links:
+          type: array
+          items:
+            type: object
+            required: [label, url]
+            properties:
+              label:
+                type: string
+              url:
+                type: string
         followerCount:
           type: integer
         followingCount:
@@ -439,6 +449,16 @@ components:
           type: ["string", "null"]
         pinnedPostId:
           type: ["string", "null"]
+        links:
+          type: array
+          items:
+            type: object
+            required: [label, url]
+            properties:
+              label:
+                type: string
+              url:
+                type: string
 
     Post:
       type: object

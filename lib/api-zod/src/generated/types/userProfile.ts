@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { Post } from "./post";
+import type { UserProfileLinksItem } from "./userProfileLinksItem";
 
 export interface UserProfile {
   id: string;
@@ -17,6 +18,7 @@ export interface UserProfile {
   bannerUrl?: string | null;
   /** @nullable */
   bio?: string | null;
+  links?: UserProfileLinksItem[];
   followerCount: number;
   followingCount: number;
   postCount: number;

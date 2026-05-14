@@ -1,6 +1,8 @@
-import { pgTable, text, timestamp, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, integer, json } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
+
+export type ProfileLink = { label: string; url: string };
 
 export const usersTable = pgTable("users", {
   id: text("id").primaryKey(),
@@ -9,6 +11,7 @@ export const usersTable = pgTable("users", {
   avatarUrl: text("avatar_url"),
   bannerUrl: text("banner_url"),
   bio: text("bio"),
+  links: json("links").$type<ProfileLink[]>().default([]),
   pinnedPostId: text("pinned_post_id"),
   followerCount: integer("follower_count").notNull().default(0),
   followingCount: integer("following_count").notNull().default(0),

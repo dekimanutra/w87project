@@ -156,6 +156,14 @@ export const GetUserProfileResponse = zod.object({
   avatarUrl: zod.string().nullish(),
   bannerUrl: zod.string().nullish(),
   bio: zod.string().nullish(),
+  links: zod
+    .array(
+      zod.object({
+        label: zod.string(),
+        url: zod.string(),
+      }),
+    )
+    .optional(),
   followerCount: zod.number(),
   followingCount: zod.number(),
   postCount: zod.number(),
@@ -238,6 +246,14 @@ export const UpdateProfileBody = zod.object({
   avatarUrl: zod.string().nullish(),
   bannerUrl: zod.string().nullish(),
   pinnedPostId: zod.string().nullish(),
+  links: zod
+    .array(
+      zod.object({
+        label: zod.string(),
+        url: zod.string(),
+      }),
+    )
+    .optional(),
 });
 
 export const UpdateProfileResponse = zod.object({
@@ -247,6 +263,14 @@ export const UpdateProfileResponse = zod.object({
   avatarUrl: zod.string().nullish(),
   bannerUrl: zod.string().nullish(),
   bio: zod.string().nullish(),
+  links: zod
+    .array(
+      zod.object({
+        label: zod.string(),
+        url: zod.string(),
+      }),
+    )
+    .optional(),
   followerCount: zod.number(),
   followingCount: zod.number(),
   postCount: zod.number(),
