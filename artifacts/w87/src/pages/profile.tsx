@@ -310,14 +310,7 @@ function EditDrawer({
                     </button>
                     <input ref={avatarRef} type="file" accept="image/*" onChange={handleAvatarFile} className="hidden" />
                   </div>
-                  <div className="flex-1">
-                    <input
-                      value={data.avatarUrl}
-                      onChange={e => setData(d => ({ ...d, avatarUrl: e.target.value }))}
-                      placeholder="or paste image URL"
-                      className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-primary/50 transition-colors"
-                    />
-                  </div>
+                  <div className="flex-1" />
                 </div>
               </div>
 
@@ -343,12 +336,6 @@ function EditDrawer({
                   )}
                   <input ref={bannerRef} type="file" accept="image/*" onChange={handleBannerFile} className="hidden" />
                 </div>
-                <input
-                  value={data.bannerUrl}
-                  onChange={e => setData(d => ({ ...d, bannerUrl: e.target.value }))}
-                  placeholder="or paste banner URL"
-                  className="w-full mt-2 bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-primary/50 transition-colors"
-                />
               </div>
 
               {/* Display name */}
