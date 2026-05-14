@@ -19,7 +19,7 @@ export default function NotificationsPage() {
 
   useEffect(() => {
     // Mark as read when opening page
-    if (notificationsData?.notifications?.some((n: any) => !n.isRead)) {
+    if (notificationsData?.some((n: any) => !n.isRead)) {
       markReadMutation.mutate(undefined, {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getGetUnreadCountQueryKey() });
@@ -29,7 +29,7 @@ export default function NotificationsPage() {
     }
   }, [notificationsData, markReadMutation, queryClient]);
 
-  const notifications = notificationsData?.notifications || [];
+  const notifications = notificationsData || [];
 
   return (
     <div className="flex-1 flex flex-col relative pb-16">
