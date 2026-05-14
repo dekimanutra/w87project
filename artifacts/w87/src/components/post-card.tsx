@@ -16,6 +16,7 @@ interface PostCardProps {
   post: Post;
   currentUserId?: string;
   showThreadLine?: boolean;
+  onReply?: (postId: string, authorUsername: string) => void;
 }
 
 function formatCount(n: number): string {
@@ -228,7 +229,7 @@ export function PostCard({ post, currentUserId, showThreadLine = false }: PostCa
           <ActionButton
             icon={MessageCircle}
             count={post.replyCount}
-            onClick={e => { e.preventDefault(); e.stopPropagation(); }}
+            onClick={e => { e.preventDefault(); e.stopPropagation(); onReply?.(post.id, post.author.username); }}
             label="Reply"
           />
           <ActionButton
