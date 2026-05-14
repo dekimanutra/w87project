@@ -33,7 +33,7 @@ args = "PORT=25548 BASE_PATH=/ pnpm --filter @workspace/w87 run dev"
 waitForPort = 25548
 
 [agent]
-stack = "PNPM_WORKSPACE"
+stack = "BEST_EFFORT_FALLBACK"
 expertMode = true
 
 [postMerge]

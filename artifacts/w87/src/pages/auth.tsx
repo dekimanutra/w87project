@@ -146,7 +146,7 @@ export default function AuthPage() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: window.location.origin + (import.meta.env.BASE_URL || "/"),
+          redirectTo: `${window.location.origin}/`,
         },
       });
       if (error) throw error;
@@ -181,7 +181,7 @@ export default function AuthPage() {
               username: username.toLowerCase(),
               displayName: displayName.trim() || username,
             },
-            emailRedirectTo: window.location.origin,
+            emailRedirectTo: `${window.location.origin}/`,
           },
         });
         if (error) throw error;
