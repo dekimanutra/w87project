@@ -1,4 +1,5 @@
-import { useState, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
+import { useLocation } from "wouter";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
@@ -63,6 +64,7 @@ function GoogleIcon() {
 }
 
 export default function AuthPage() {
+  const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState<Tab>("connect");
 
   const [email, setEmail] = useState("");
@@ -78,6 +80,20 @@ export default function AuthPage() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const { toast } = useToast();
+
+  // Redirect to home as soon as a valid session is detected (covers
+  // password login, Google OAuth callback, and email confirmation links).
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) setLocation("/");
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session) setLocation("/");
+    });
+
+    return () => subscription.unsubscribe();
+  }, [setLocation]);
 
   const handleAvatarSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
