@@ -85,11 +85,16 @@ export default function AuthPage() {
   // password login, Google OAuth callback, and email confirmation links).
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) setLocation("/");
+      if (session) {
+        setLocation("/");
+        return;
+      }
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) setLocation("/");
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session && (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED")) {
+        setLocation("/");
+      }
     });
 
     return () => subscription.unsubscribe();
@@ -143,10 +148,16 @@ export default function AuthPage() {
   const handleGoogleAuth = async () => {
     setGoogleLoading(true);
     try {
+      // Use only the hostname (no port) so it matches Supabase's allowed redirect URLs.
+      // On Replit the preview is proxied — the public URL never has a port.
+      const redirectOrigin = window.location.hostname === "localhost"
+        ? window.location.origin
+        : `${window.location.protocol}//${window.location.hostname}`;
+
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/`,
+          redirectTo: `${redirectOrigin}/`,
         },
       });
       if (error) throw error;
@@ -181,7 +192,9 @@ export default function AuthPage() {
               username: username.toLowerCase(),
               displayName: displayName.trim() || username,
             },
-            emailRedirectTo: `${window.location.origin}/`,
+            emailRedirectTo: window.location.hostname === "localhost"
+                ? `${window.location.origin}/`
+                : `${window.location.protocol}//${window.location.hostname}/`,
           },
         });
         if (error) throw error;
