@@ -56,7 +56,7 @@ function ActionButton({ icon: Icon, count, active, activeColor, fill, onClick, l
   );
 }
 
-export function PostCard({ post, currentUserId, showThreadLine = false }: PostCardProps) {
+export function PostCard({ post, currentUserId, showThreadLine = false, onReply }: PostCardProps) {
   const queryClient = useQueryClient();
   const likeMutation = useLikePost();
   const deleteMutation = useDeletePost();
