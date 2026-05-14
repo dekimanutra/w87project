@@ -377,7 +377,7 @@ function EditDrawer({
               <button
                 onClick={() => onSave(data)}
                 disabled={isBusy}
-                className="w-full py-3 rounded-full font-semibold text-sm transition-all bg-primary text-primary-foreground shadow-[0_0_20px_rgba(0,255,128,0.25)] hover:shadow-[0_0_28px_rgba(0,255,128,0.35)] disabled:opacity-50 flex items-center justify-center gap-2"
+                className="w-full py-3 rounded-full font-semibold text-sm transition-all bg-foreground text-background shadow-[0_0_20px_rgba(255,255,255,0.08)] hover:shadow-[0_0_28px_rgba(255,255,255,0.15)] disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {isBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save Changes"}
               </button>
@@ -606,7 +606,7 @@ export default function ProfilePage() {
                 className={`flex items-center gap-1.5 px-5 py-2 rounded-full font-semibold text-sm transition-all ${
                   profile.isFollowing
                     ? "border border-border hover:border-destructive/40 hover:text-destructive hover:bg-destructive/5"
-                    : "bg-primary text-primary-foreground shadow-[0_0_16px_rgba(0,255,128,0.35)] hover:shadow-[0_0_24px_rgba(0,255,128,0.45)]"
+                    : "bg-foreground text-background shadow-[0_0_20px_rgba(255,255,255,0.12)] hover:shadow-[0_0_28px_rgba(255,255,255,0.2)]"
                 }`}
               >
                 {followMutation.isPending ? (

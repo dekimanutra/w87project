@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { Heart, MessageSquare, Trash2, MoreHorizontal } from "lucide-react";
+import { Heart, MessageCircle, Repeat2, Share2, MoreHorizontal, Trash2 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import {
   Post,
@@ -15,42 +15,73 @@ import { motion, AnimatePresence } from "framer-motion";
 interface PostCardProps {
   post: Post;
   currentUserId?: string;
+  showThreadLine?: boolean;
 }
 
-export function PostCard({ post, currentUserId }: PostCardProps) {
+function formatCount(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  return n.toString();
+}
+
+interface ActionButtonProps {
+  icon: React.ElementType;
+  count?: number;
+  active?: boolean;
+  activeColor?: string;
+  fill?: boolean;
+  onClick?: (e: React.MouseEvent) => void;
+  label: string;
+  disabled?: boolean;
+}
+
+function ActionButton({ icon: Icon, count, active, activeColor, fill, onClick, label, disabled }: ActionButtonProps) {
+  return (
+    <motion.button
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-colors hover:bg-secondary/60 ${
+        active ? activeColor ?? "text-foreground" : "text-muted-foreground/60"
+      } disabled:opacity-50`}
+      whileHover={{ scale: 1.05 }}
+      whileTap={{ scale: 0.88 }}
+    >
+      <Icon className="w-4 h-4" fill={fill ? "currentColor" : "none"} />
+      {count !== undefined && count > 0 && (
+        <span className="text-xs tabular-nums">{formatCount(count)}</span>
+      )}
+    </motion.button>
+  );
+}
+
+export function PostCard({ post, currentUserId, showThreadLine = false }: PostCardProps) {
   const queryClient = useQueryClient();
   const likeMutation = useLikePost();
   const deleteMutation = useDeletePost();
-  const [isLikedLocally, setIsLikedLocally] = useState(post.isLiked);
-  const [likeCountLocally, setLikeCountLocally] = useState(post.likeCount);
+
+  const [liked, setLiked] = useState(post.isLiked);
+  const [likeCount, setLikeCount] = useState(post.likeCount);
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const isOwn = !!currentUserId && currentUserId === post.author.id;
 
   const handleLike = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsLikedLocally(!isLikedLocally);
-    setLikeCountLocally(prev => isLikedLocally ? prev - 1 : prev + 1);
+    e.preventDefault(); e.stopPropagation();
+    setLiked(v => !v);
+    setLikeCount(c => liked ? c - 1 : c + 1);
     likeMutation.mutate(
       { id: post.id },
       {
-        onSuccess: data => {
-          setIsLikedLocally(data.liked);
-          setLikeCountLocally(data.likeCount);
-        },
-        onError: () => {
-          setIsLikedLocally(post.isLiked);
-          setLikeCountLocally(post.likeCount);
-        },
+        onSuccess: (d) => { setLiked(d.liked); setLikeCount(d.likeCount); },
+        onError: () => { setLiked(post.isLiked); setLikeCount(post.likeCount); },
       }
     );
   };
 
   const handleDelete = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
+    e.preventDefault(); e.stopPropagation();
     if (!confirmDelete) {
       setConfirmDelete(true);
       setTimeout(() => setConfirmDelete(false), 3000);
@@ -60,10 +91,8 @@ export function PostCard({ post, currentUserId }: PostCardProps) {
       { id: post.id },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getGetFeedQueryKey() });
-          queryClient.invalidateQueries({
-            queryKey: getGetUserPostsQueryKey(post.author.username),
-          });
+          queryClient.invalidateQueries({ queryKey: ["feed"] });
+          queryClient.invalidateQueries({ queryKey: getGetUserPostsQueryKey(post.author.username) });
           setMenuOpen(false);
         },
       }
@@ -71,147 +100,159 @@ export function PostCard({ post, currentUserId }: PostCardProps) {
   };
 
   const timeAgo = (() => {
-    try {
-      return formatDistanceToNow(new Date(post.createdAt), { addSuffix: true });
-    } catch {
-      return "";
-    }
+    try { return formatDistanceToNow(new Date(post.createdAt), { addSuffix: false }); } catch { return ""; }
   })();
 
+  // Compact time: "2h", "3d"
+  const shortTime = timeAgo
+    .replace(" minutes", "m").replace(" minute", "m")
+    .replace(" hours", "h").replace(" hour", "h")
+    .replace(" days", "d").replace(" day", "d")
+    .replace(" months", "mo").replace(" month", "mo")
+    .replace("about ", "").replace("less than a m", "<1m")
+    .trim();
+
   return (
-    <Link
-      href={`/post/${post.id}`}
-      className="block p-4 hover:bg-card/40 transition-colors"
+    <article
+      className="relative flex gap-3 px-4 py-3 border-b border-border hover:bg-secondary/[0.15] transition-colors cursor-pointer"
+      onClick={() => window.location.href = `/post/${post.id}`}
       data-testid={`card-post-${post.id}`}
     >
-      <div className="flex gap-3">
-        {/* Avatar */}
+      {/* Left column: avatar + optional thread line */}
+      <div className="flex flex-col items-center shrink-0">
         <Link
           href={`/profile/${post.author.username}`}
-          className="shrink-0"
+          className="block"
           onClick={e => e.stopPropagation()}
         >
-          <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center overflow-hidden border border-border/60 hover:border-primary/40 transition-colors">
+          <div className="w-10 h-10 rounded-full bg-secondary border border-border/60 overflow-hidden hover:border-foreground/30 transition-colors">
             {post.author.avatarUrl ? (
               <img
                 src={post.author.avatarUrl}
                 alt={post.author.username}
                 className="w-full h-full object-cover"
+                loading="lazy"
               />
             ) : (
-              <span className="text-sm font-bold text-muted-foreground">
+              <span className="w-full h-full flex items-center justify-center text-sm font-bold text-muted-foreground">
                 {post.author.username[0].toUpperCase()}
               </span>
             )}
           </div>
         </Link>
+        {/* Thread connector line */}
+        {(showThreadLine || post.replyCount > 0) && (
+          <div className="flex-1 w-0.5 bg-border mt-2 min-h-[20px] rounded-full" />
+        )}
+      </div>
 
-        {/* Content */}
-        <div className="flex-1 min-w-0">
-          {/* Name row */}
-          <div className="flex items-start justify-between gap-2 mb-1">
-            <div className="flex items-baseline gap-1.5 min-w-0">
-              <Link
-                href={`/profile/${post.author.username}`}
-                className="font-semibold text-sm text-foreground hover:text-primary transition-colors truncate"
-                onClick={e => e.stopPropagation()}
-              >
-                {post.author.displayName || post.author.username}
-              </Link>
-              <span className="text-xs text-muted-foreground/60 font-mono shrink-0">
-                @{post.author.username}
-              </span>
-            </div>
-            <div className="flex items-center gap-1 shrink-0">
-              <span className="text-xs text-muted-foreground/50">{timeAgo}</span>
-              {isOwn && (
-                <div className="relative">
-                  <button
-                    onClick={e => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setMenuOpen(v => !v);
-                      setConfirmDelete(false);
-                    }}
-                    className="p-1 rounded-full text-muted-foreground/50 hover:text-muted-foreground hover:bg-secondary/50 transition-all ml-1"
-                  >
-                    <MoreHorizontal className="w-4 h-4" />
-                  </button>
-                  <AnimatePresence>
-                    {menuOpen && (
-                      <motion.div
-                        initial={{ opacity: 0, scale: 0.9, y: -4 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.9, y: -4 }}
-                        transition={{ duration: 0.12 }}
-                        className="absolute right-0 top-8 bg-card border border-border rounded-xl shadow-2xl py-1 w-36 z-20"
-                      >
-                        <button
-                          onClick={handleDelete}
-                          disabled={deleteMutation.isPending}
-                          className={`flex items-center gap-2 w-full px-3 py-2 text-sm transition-colors ${
-                            confirmDelete
-                              ? "text-destructive bg-destructive/10 font-semibold"
-                              : "text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                          }`}
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          {confirmDelete ? "Tap to confirm" : "Delete post"}
-                        </button>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              )}
-            </div>
+      {/* Right column */}
+      <div className="flex-1 min-w-0 pb-1">
+        {/* Header: Name · @handle · time | more menu */}
+        <div className="flex items-start justify-between mb-0.5">
+          <div className="flex items-center gap-1 min-w-0 flex-wrap">
+            <Link
+              href={`/profile/${post.author.username}`}
+              className="font-semibold text-sm text-foreground hover:underline truncate"
+              onClick={e => e.stopPropagation()}
+            >
+              {post.author.displayName || post.author.username}
+            </Link>
+            <span className="text-muted-foreground/50 text-sm">·</span>
+            <span className="text-muted-foreground/50 text-sm truncate">
+              @{post.author.username}
+            </span>
+            <span className="text-muted-foreground/50 text-sm">·</span>
+            <span className="text-muted-foreground/50 text-sm shrink-0">{shortTime}</span>
           </div>
 
-          {/* Post text */}
-          <p className="text-sm text-foreground/90 whitespace-pre-wrap break-words leading-relaxed mb-3">
-            {post.content}
-          </p>
-
-          {/* Image */}
-          {post.imageUrl && (
-            <div className="mb-3 rounded-2xl overflow-hidden border border-border/60">
-              <img
-                src={post.imageUrl}
-                alt="Post image"
-                className="w-full h-auto max-h-72 object-cover"
-              />
+          {/* More menu */}
+          {isOwn && (
+            <div className="relative shrink-0 ml-1">
+              <motion.button
+                onClick={e => { e.preventDefault(); e.stopPropagation(); setMenuOpen(v => !v); setConfirmDelete(false); }}
+                className="p-1 rounded-full text-muted-foreground/40 hover:text-muted-foreground hover:bg-secondary/50 transition-all"
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.9 }}
+              >
+                <MoreHorizontal className="w-4 h-4" />
+              </motion.button>
+              <AnimatePresence>
+                {menuOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.9, y: -4 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.9, y: -4 }}
+                    transition={{ duration: 0.12 }}
+                    className="absolute right-0 top-7 bg-card border border-border rounded-2xl shadow-2xl py-1 w-40 z-30"
+                    onClick={e => e.stopPropagation()}
+                  >
+                    <button
+                      onClick={handleDelete}
+                      disabled={deleteMutation.isPending}
+                      className={`flex items-center gap-2 w-full px-4 py-2.5 text-sm transition-colors ${
+                        confirmDelete
+                          ? "text-destructive bg-destructive/10 font-semibold"
+                          : "text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                      }`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      {confirmDelete ? "Confirm delete" : "Delete post"}
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           )}
+        </div>
 
-          {/* Actions */}
-          <div className="flex items-center gap-5 text-muted-foreground/60">
-            {/* Like */}
-            <button
-              onClick={handleLike}
-              className={`flex items-center gap-1.5 text-xs transition-all group ${
-                isLikedLocally
-                  ? "text-rose-500 drop-shadow-[0_0_6px_rgba(244,63,94,0.5)]"
-                  : "hover:text-rose-400"
-              }`}
-              data-testid={`button-like-${post.id}`}
-            >
-              <motion.div whileTap={{ scale: 0.7 }} transition={{ type: "spring", stiffness: 400 }}>
-                <Heart className={`w-4 h-4 ${isLikedLocally ? "fill-current" : ""}`} />
-              </motion.div>
-              {likeCountLocally > 0 && (
-                <span className="tabular-nums">{likeCountLocally}</span>
-              )}
-            </button>
+        {/* Content */}
+        <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap break-words mb-3">
+          {post.content}
+        </p>
 
-            {/* Reply */}
-            <div className="flex items-center gap-1.5 text-xs hover:text-foreground/70 transition-colors">
-              <MessageSquare className="w-4 h-4" />
-              {post.replyCount > 0 && (
-                <span className="tabular-nums">{post.replyCount}</span>
-              )}
-            </div>
+        {/* Image */}
+        {post.imageUrl && (
+          <div className="mb-3 rounded-2xl overflow-hidden border border-border/50">
+            <img
+              src={post.imageUrl}
+              alt="Post image"
+              className="w-full h-auto max-h-72 object-cover"
+              loading="lazy"
+            />
           </div>
+        )}
+
+        {/* Action row */}
+        <div className="flex items-center gap-1 -ml-3">
+          <ActionButton
+            icon={MessageCircle}
+            count={post.replyCount}
+            onClick={e => { e.preventDefault(); e.stopPropagation(); }}
+            label="Reply"
+          />
+          <ActionButton
+            icon={Repeat2}
+            label="Repost"
+            onClick={e => { e.preventDefault(); e.stopPropagation(); }}
+          />
+          <ActionButton
+            icon={Heart}
+            count={likeCount}
+            active={liked}
+            activeColor="text-rose-500"
+            fill={liked}
+            onClick={handleLike}
+            label="Like"
+            data-testid={`button-like-${post.id}`}
+          />
+          <ActionButton
+            icon={Share2}
+            label="Share"
+            onClick={e => { e.preventDefault(); e.stopPropagation(); }}
+          />
         </div>
       </div>
-    </Link>
+    </article>
   );
 }

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import { useAuth } from "@/hooks/use-auth";
 import { BottomNav } from "@/components/bottom-nav";
+import { Composer } from "@/components/composer";
 
 // Pages
 import AuthPage from "@/pages/auth";
@@ -28,27 +29,45 @@ const queryClient = new QueryClient({
 function ProtectedRoute({ component: Component, ...rest }: any) {
   const { user, loading } = useAuth();
   const [, setLocation] = useLocation();
+  const [composeOpen, setComposeOpen] = useState(false);
 
   React.useEffect(() => {
-    if (!loading && !user) {
-      setLocation("/auth");
-    }
+    if (!loading && !user) setLocation("/auth");
   }, [user, loading, setLocation]);
 
-  if (loading) return <div className="min-h-screen bg-background flex items-center justify-center"><div className="w-8 h-8 border-t-2 border-primary rounded-full animate-spin"></div></div>;
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="w-7 h-7 border-t-2 border-foreground/40 rounded-full animate-spin" />
+      </div>
+    );
+  }
   if (!user) return null;
+
+  const displayName =
+    user.user_metadata?.displayName ||
+    user.user_metadata?.username ||
+    user.email?.split("@")[0] ||
+    "You";
+  const avatarUrl = user.user_metadata?.avatarUrl || null;
 
   return (
     <>
       <Route {...rest} component={Component} />
-      <BottomNav />
+      <BottomNav onCompose={() => setComposeOpen(true)} />
+      <Composer
+        open={composeOpen}
+        onClose={() => setComposeOpen(false)}
+        displayName={displayName}
+        avatarUrl={avatarUrl}
+      />
     </>
   );
 }
 
 function Router() {
   return (
-    <div className="max-w-[480px] mx-auto w-full min-h-[100dvh] bg-background text-foreground flex flex-col relative shadow-2xl overflow-x-hidden">
+    <div className="max-w-[480px] mx-auto w-full min-h-[100dvh] bg-background text-foreground flex flex-col relative overflow-x-hidden">
       <Switch>
         <Route path="/auth" component={AuthPage} />
         <ProtectedRoute path="/" component={HomePage} />
