@@ -7,6 +7,14 @@ import NotFound from "@/pages/not-found";
 import { useAuth } from "@/hooks/use-auth";
 import { BottomNav } from "@/components/bottom-nav";
 import { Composer } from "@/components/composer";
+import { setAuthTokenGetter } from "@workspace/api-client-react";
+import { supabase } from "@/lib/supabase";
+
+// Wire up the Bearer token so every API call includes Authorization header
+setAuthTokenGetter(async () => {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token ?? null;
+});
 
 // Pages
 import AuthPage from "@/pages/auth";
