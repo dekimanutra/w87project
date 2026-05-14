@@ -11,6 +11,27 @@ env = { "CI" = "true" }
 [workflows]
 runButton = "Project"
 
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "W87 App"
+
+[[workflows.workflow]]
+name = "W87 App"
+author = "agent"
+
+[workflows.workflow.metadata]
+outputType = "webview"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "PORT=25548 BASE_PATH=/ pnpm --filter @workspace/w87 run dev"
+waitForPort = 25548
+
 [agent]
 stack = "PNPM_WORKSPACE"
 expertMode = true
