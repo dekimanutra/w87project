@@ -329,7 +329,7 @@ export default function PostDetailPage() {
       </header>
 
       {/* Scrollable content */}
-      <div className="flex-1 overflow-y-auto pb-32">
+      <div className="flex-1 overflow-y-auto pb-24">
 
         {/* Parent post context — if this is a reply */}
         {post.parentId && (
@@ -361,9 +361,53 @@ export default function PostDetailPage() {
           onReply={focusComposer}
         />
 
+        {/* Inline reply composer */}
+        <div className="px-4 py-3 border-b border-border/50">
+          <div className="flex gap-3 items-start">
+            <AvatarCircle src={currentUser.avatarUrl} name={currentUser.displayName} size="md" />
+            <div className="flex-1 min-w-0">
+              <textarea
+                ref={composerRef}
+                value={replyContent}
+                onChange={e => setReplyContent(e.target.value)}
+                onFocus={() => setComposerFocused(true)}
+                onBlur={() => setComposerFocused(replyContent.length > 0)}
+                placeholder={`Reply to @${post.author.username}…`}
+                rows={composerFocused || replyContent.length > 0 ? 3 : 1}
+                className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground/40 resize-none focus:outline-none leading-relaxed transition-all"
+              />
+              <AnimatePresence>
+                {(composerFocused || replyContent.length > 0) && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    className="overflow-hidden"
+                  >
+                    <div className="flex justify-end pt-2">
+                      <button
+                        onClick={handleReply}
+                        disabled={!canPost || replyMutation.isPending}
+                        className="flex items-center gap-1.5 px-5 py-1.5 rounded-full text-sm font-semibold bg-foreground text-background disabled:opacity-40 transition-all"
+                      >
+                        {replyMutation.isPending ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Send className="w-3.5 h-3.5" />
+                        )}
+                        Reply
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
+        </div>
+
         {/* Replies section */}
         {isRepliesLoading ? (
-          <div className="space-y-0 mt-1">
+          <div className="space-y-0">
             {[0, 1, 2].map(i => (
               <div key={i} className="flex gap-0 animate-pulse px-0 py-3">
                 <div className="w-12 flex flex-col items-center pt-0">
@@ -384,7 +428,7 @@ export default function PostDetailPage() {
         ) : (
           <div>
             {/* Reply count header */}
-            <div className="px-4 py-2.5 flex items-center gap-2 border-t border-border/30">
+            <div className="px-4 py-2.5 flex items-center gap-2">
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 {formatCount(replyList.length)} {replyList.length === 1 ? "Reply" : "Replies"}
               </span>
@@ -415,50 +459,6 @@ export default function PostDetailPage() {
             ))}
           </div>
         )}
-      </div>
-
-      {/* Fixed bottom reply bar */}
-      <div className="shrink-0 border-t border-border/60 bg-background/95 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]">
-        <AnimatePresence>
-          {composerFocused && (
-            <motion.div
-              key="overlay"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/40 z-30"
-              onClick={() => { setComposerFocused(false); setReplyContent(""); composerRef.current?.blur(); }}
-            />
-          )}
-        </AnimatePresence>
-
-        <div className="relative z-40 px-3 py-2 flex gap-3 items-end">
-          <AvatarCircle src={currentUser.avatarUrl} name={currentUser.displayName} size="md" />
-          <div className="flex-1 min-w-0 bg-secondary/40 rounded-2xl px-3 py-2">
-            <textarea
-              ref={composerRef}
-              value={replyContent}
-              onChange={e => setReplyContent(e.target.value)}
-              onFocus={() => setComposerFocused(true)}
-              placeholder={`Reply to @${post.author.username}…`}
-              rows={composerFocused ? 3 : 1}
-              className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground/50 resize-none focus:outline-none leading-relaxed"
-            />
-          </div>
-          <motion.button
-            onClick={handleReply}
-            disabled={!canPost || replyMutation.isPending}
-            animate={{ scale: canPost ? 1 : 0.85, opacity: canPost ? 1 : 0.35 }}
-            transition={{ type: "spring", stiffness: 400, damping: 25 }}
-            className="w-9 h-9 rounded-full bg-foreground text-background flex items-center justify-center shrink-0 mb-0.5"
-          >
-            {replyMutation.isPending ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Send className="w-4 h-4" />
-            )}
-          </motion.button>
-        </div>
       </div>
     </div>
   );
