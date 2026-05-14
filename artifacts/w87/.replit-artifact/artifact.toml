@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "W87"
+version = "1.0.0"
+id = "artifacts/w87"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25548
+
+[services.development]
+run = "pnpm --filter @workspace/w87 run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/w87", "run", "build" ]
+publicDir = "artifacts/w87/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25548"
+BASE_PATH = "/"
