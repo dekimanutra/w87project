@@ -43,7 +43,7 @@ export default function MessagesPage() {
   return (
     <div className="flex-1 flex flex-col relative pb-16">
       <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-md border-b border-border p-4 flex justify-between items-center h-16">
-        <h1 className="text-xl font-bold tracking-tight">Comms</h1>
+        <h1 className="text-xl font-bold tracking-tight">Messages</h1>
         <Button variant="ghost" size="icon" onClick={() => setIsNewOpen(true)} className="text-primary">
           <Plus className="w-5 h-5" />
         </Button>
@@ -84,7 +84,7 @@ export default function MessagesPage() {
                       </div>
                       <div className="flex justify-between items-center gap-2">
                         <p className={`text-sm truncate ${conv.unreadCount > 0 ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>
-                          {conv.lastMessage?.content || "Channel established."}
+                          {conv.lastMessage?.content || "No messages yet."}
                         </p>
                         {conv.unreadCount > 0 && (
                           <span className="bg-primary text-primary-foreground text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">
@@ -102,7 +102,7 @@ export default function MessagesPage() {
           <div className="flex flex-col items-center justify-center p-12 text-muted-foreground h-64 text-sm text-center">
             <MessageSquare className="w-8 h-8 mb-4 opacity-50" />
             <p>No active comm channels.</p>
-            <Button variant="link" className="text-primary mt-2" onClick={() => setIsNewOpen(true)}>Initialize connection</Button>
+            <Button variant="link" className="text-primary mt-2" onClick={() => setIsNewOpen(true)}>Start a chat</Button>
           </div>
         )}
       </div>
@@ -121,7 +121,7 @@ export default function MessagesPage() {
               autoFocus
             />
             <Button type="submit" className="w-full bg-primary" disabled={createConvMutation.isPending || !newUsername.trim()}>
-              Establish Channel
+              Start Chat
             </Button>
           </form>
         </DialogContent>

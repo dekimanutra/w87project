@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
-import { Loader2, User, Mail, Lock, AtSign, Image } from "lucide-react";
+import { Loader2, User, Mail, Lock, AtSign, Upload, X } from "lucide-react";
 
 const inputClass =
   "bg-background border-border focus-visible:ring-primary font-mono pl-9 text-sm";
@@ -41,7 +41,10 @@ function Field({
 }) {
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={id} className="text-xs uppercase tracking-wider text-muted-foreground">
+      <Label
+        htmlFor={id}
+        className="text-xs uppercase tracking-wider text-muted-foreground"
+      >
         {label}
       </Label>
       <div className="relative">
@@ -50,14 +53,22 @@ function Field({
           id={id}
           type={type}
           value={value}
-          onChange={e => onChange(e.target.value)}
+          onChange={(e) => onChange(e.target.value)}
           required={required}
           className={inputClass}
           placeholder={placeholder}
-          autoComplete={type === "password" ? "new-password" : undefined}
+          autoComplete={
+            type === "password"
+              ? "current-password"
+              : id === "email"
+                ? "email"
+                : undefined
+          }
         />
       </div>
-      {hint && <p className="text-xs text-muted-foreground/60 pl-1">{hint}</p>}
+      {hint && (
+        <p className="text-xs text-muted-foreground/60 pl-1">{hint}</p>
+      )}
     </div>
   );
 }
@@ -78,7 +89,12 @@ export default function AuthPage() {
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
-  const [avatarUrl, setAvatarUrl] = useState("");
+
+  // Avatar upload state
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
@@ -88,17 +104,70 @@ export default function AuthPage() {
     setIsLogin(toLogin);
   };
 
+  const handleAvatarSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Please select an image file", variant: "destructive" });
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast({ title: "Image must be under 2MB", variant: "destructive" });
+      return;
+    }
+    setAvatarFile(file);
+    setAvatarPreview(URL.createObjectURL(file));
+  };
+
+  const clearAvatar = () => {
+    setAvatarFile(null);
+    setAvatarPreview(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const uploadAvatarToSupabase = async (
+    userId: string
+  ): Promise<string | null> => {
+    if (!avatarFile) return null;
+    setUploadingAvatar(true);
+    const ext = avatarFile.name.split(".").pop() || "png";
+    const path = `${userId}/avatar.${ext}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from("avatars")
+      .upload(path, avatarFile, { upsert: true });
+
+    if (uploadError) {
+      // If bucket doesn't exist, show a helpful message
+      if (uploadError.message?.toLowerCase().includes("bucket")) {
+        throw new Error(
+          "Avatar upload failed: the 'avatars' storage bucket doesn't exist in your Supabase project. Please create it in the Supabase dashboard, or skip the avatar for now."
+        );
+      }
+      throw uploadError;
+    }
+
+    const { data } = supabase.storage.from("avatars").getPublicUrl(path);
+    setUploadingAvatar(false);
+    return data.publicUrl;
+  };
+
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
     try {
       if (isLogin) {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
         if (error) throw error;
       } else {
         if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
-          throw new Error("Username must be 3–20 characters: letters, numbers, or underscores only.");
+          throw new Error(
+            "Username must be 3\u201320 characters: letters, numbers, or underscores only."
+          );
         }
 
         const { data, error } = await supabase.auth.signUp({
@@ -108,13 +177,27 @@ export default function AuthPage() {
             data: {
               username: username.toLowerCase(),
               displayName: displayName.trim() || username,
-              avatarUrl: avatarUrl.trim() || null,
             },
+            emailRedirectTo: window.location.origin,
           },
         });
         if (error) throw error;
 
-        if (data.session) {
+        if (data.session && data.user) {
+          // Upload avatar if selected
+          let avatarUrl: string | null = null;
+          if (avatarFile) {
+            try {
+              avatarUrl = await uploadAvatarToSupabase(data.user.id);
+            } catch (uploadErr: any) {
+              toast({
+                title: "Avatar upload failed",
+                description: uploadErr.message,
+                variant: "destructive",
+              });
+            }
+          }
+
           const res = await fetch("/api/users/register", {
             method: "POST",
             headers: {
@@ -122,10 +205,10 @@ export default function AuthPage() {
               Authorization: `Bearer ${data.session.access_token}`,
             },
             body: JSON.stringify({
-              id: data.user!.id,
+              id: data.user.id,
               username: username.toLowerCase(),
               displayName: displayName.trim() || username,
-              avatarUrl: avatarUrl.trim() || undefined,
+              avatarUrl: avatarUrl || undefined,
             }),
           });
 
@@ -136,12 +219,17 @@ export default function AuthPage() {
         } else {
           toast({
             title: "Almost there",
-            description: "Check your email to confirm your account, then log in.",
+            description:
+              "Check your email to confirm your account, then log in.",
           });
         }
       }
     } catch (error: any) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
@@ -165,7 +253,7 @@ export default function AuthPage() {
             W87
           </h1>
           <p className="text-muted-foreground text-xs tracking-[0.25em] uppercase">
-            {isLogin ? "System Initialization" : "Node Registration"}
+            {isLogin ? "Welcome Back" : "Create Account"}
           </p>
         </div>
 
@@ -180,7 +268,7 @@ export default function AuthPage() {
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              Authenticate
+              Log In
             </button>
             <button
               type="button"
@@ -191,7 +279,7 @@ export default function AuthPage() {
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              Register
+              Sign Up
             </button>
           </div>
 
@@ -215,11 +303,11 @@ export default function AuthPage() {
                         id="username"
                         label="Username"
                         icon={AtSign}
-                        placeholder="node_id"
+                        placeholder="your_name"
                         value={username}
                         onChange={setUsername}
                         required
-                        hint="3–20 chars, a–z 0–9 _"
+                        hint="3\u201320 chars, a\u2013z 0\u20139 _"
                       />
                       <Field
                         id="displayName"
@@ -235,10 +323,10 @@ export default function AuthPage() {
 
                 <Field
                   id="email"
-                  label="Identifier"
+                  label="Email"
                   icon={Mail}
                   type="email"
-                  placeholder="user@network.local"
+                  placeholder="you@example.com"
                   value={email}
                   onChange={setEmail}
                   required
@@ -246,7 +334,7 @@ export default function AuthPage() {
 
                 <Field
                   id="password"
-                  label="Access Key"
+                  label="Password"
                   icon={Lock}
                   type="password"
                   placeholder="••••••••"
@@ -256,27 +344,58 @@ export default function AuthPage() {
                 />
 
                 {!isLogin && (
-                  <Field
-                    id="avatarUrl"
-                    label="Avatar URL (optional)"
-                    icon={Image}
-                    placeholder="https://..."
-                    value={avatarUrl}
-                    onChange={setAvatarUrl}
-                  />
+                  <div className="space-y-1.5">
+                    <Label className="text-xs uppercase tracking-wider text-muted-foreground">
+                      Avatar
+                    </Label>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleAvatarSelect}
+                      className="hidden"
+                    />
+                    {avatarPreview ? (
+                      <div className="relative w-fit">
+                        <div className="w-16 h-16 rounded-xl overflow-hidden border border-border">
+                          <img
+                            src={avatarPreview}
+                            alt="Preview"
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={clearAvatar}
+                          className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-destructive text-white flex items-center justify-center"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="flex items-center gap-2 px-3 py-2 rounded-lg border border-dashed border-border hover:border-primary/50 hover:bg-primary/5 transition-all text-sm text-muted-foreground"
+                      >
+                        <Upload className="w-4 h-4" />
+                        Choose an image
+                      </button>
+                    )}
+                  </div>
                 )}
 
                 <Button
                   type="submit"
                   className="w-full bg-primary text-primary-foreground hover:bg-primary/90 mt-2 shadow-[0_0_20px_rgba(0,255,128,0.25)] transition-all font-semibold tracking-wide"
-                  disabled={loading}
+                  disabled={loading || uploadingAvatar}
                 >
-                  {loading ? (
+                  {loading || uploadingAvatar ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
                   ) : isLogin ? (
-                    "Establish Connection"
+                    "Log In"
                   ) : (
-                    "Initialize Node"
+                    "Create Account"
                   )}
                 </Button>
               </motion.form>
@@ -293,18 +412,18 @@ export default function AuthPage() {
                 onClick={() => toggle(false)}
                 className="text-primary/80 hover:text-primary underline underline-offset-2 transition-colors"
               >
-                Create a node
+                Create an account
               </button>
             </>
           ) : (
             <>
-              Already connected?{" "}
+              Already have an account?{" "}
               <button
                 type="button"
                 onClick={() => toggle(true)}
                 className="text-primary/80 hover:text-primary underline underline-offset-2 transition-colors"
               >
-                Authenticate
+                Log in
               </button>
             </>
           )}

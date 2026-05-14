@@ -34,7 +34,7 @@ export default function NotificationsPage() {
   return (
     <div className="flex-1 flex flex-col relative pb-16">
       <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-md border-b border-border p-4 flex justify-between items-center h-16">
-        <h1 className="text-xl font-bold tracking-tight">Alerts</h1>
+        <h1 className="text-xl font-bold tracking-tight">Notifications</h1>
         {notifications.some((n: any) => !n.isRead) && (
           <Button variant="ghost" size="sm" className="text-primary text-xs" onClick={() => markReadMutation.mutate()}>
             <CheckCheck className="w-4 h-4 mr-1" /> Mark All Read
@@ -110,7 +110,7 @@ export default function NotificationsPage() {
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center p-12 text-muted-foreground h-64 text-sm">
-            <p>No new alerts in the system.</p>
+            <p>No new notifications.</p>
           </div>
         )}
       </div>

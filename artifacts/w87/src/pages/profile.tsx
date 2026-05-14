@@ -385,8 +385,8 @@ export default function ProfilePage() {
   if (!profile) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-8 text-muted-foreground">
-        <p className="text-lg font-semibold">Node not found</p>
-        <p className="text-sm mt-1">@{username} doesn't exist in this network.</p>
+        <p className="text-lg font-semibold">User not found</p>
+        <p className="text-sm mt-1">@{username} doesn't exist.</p>
       </div>
     );
   }
@@ -591,7 +591,7 @@ export default function ProfilePage() {
               <div className="w-12 h-12 rounded-full bg-secondary/50 flex items-center justify-center">
                 <Edit3 className="w-5 h-5 opacity-40" />
               </div>
-              <p className="text-sm">No transmissions yet.</p>
+              <p className="text-sm">No posts yet.</p>
             </div>
           )}
         </div>

@@ -59,7 +59,7 @@ export default function Home() {
               ref={textareaRef}
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="Broadcast to network..."
+              placeholder="What's on your mind?"
               className="min-h-[100px] bg-background border-border resize-none mb-3"
               data-testid="input-post-content"
             />
@@ -72,7 +72,7 @@ export default function Home() {
                 className="bg-primary hover:bg-primary/90 shadow-[0_0_10px_rgba(0,255,128,0.3)]"
                 data-testid="button-submit-post"
               >
-                {createPost.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Send className="w-4 h-4 mr-2" /> Broadcast</>}
+                {createPost.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Send className="w-4 h-4 mr-2" /> Post</>}
               </Button>
             </div>
           </motion.div>
@@ -101,7 +101,7 @@ export default function Home() {
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center p-12 text-muted-foreground h-64">
-            <p>No transmissions found.</p>
+            <p>No posts yet.</p>
           </div>
         )}
       </div>

@@ -49,7 +49,7 @@ export default function PostDetailPage() {
   };
 
   const handleDelete = () => {
-    if (confirm("Purge this transmission?")) {
+    if (confirm("Delete this post?")) {
       deleteMutation.mutate({ id: postId }, {
         onSuccess: () => {
           window.history.back();
@@ -103,7 +103,7 @@ export default function PostDetailPage() {
               <Textarea 
                 value={content}
                 onChange={e => setContent(e.target.value)}
-                placeholder="Append to thread..."
+                placeholder="Write a reply..."
                 className="min-h-[80px] resize-none bg-secondary/50 border-transparent focus-visible:ring-1 focus-visible:ring-primary"
               />
               <div className="flex justify-end">

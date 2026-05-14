@@ -72,7 +72,7 @@ export default function ConversationPage() {
           </div>
           <div className="truncate">
             <div className="font-semibold text-sm truncate">{otherUser?.displayName || otherUser?.username || "Unknown"}</div>
-            <div className="text-[10px] text-primary tracking-widest uppercase">Secure Channel</div>
+            <div className="text-[10px] text-primary tracking-widest uppercase">Online</div>
           </div>
         </div>
       </header>
@@ -86,7 +86,7 @@ export default function ConversationPage() {
         ) : messages?.length ? (
           <>
             <div className="text-center text-xs text-muted-foreground/50 py-4 font-mono uppercase tracking-widest">
-              End-to-End Encrypted
+              Messages are encrypted
             </div>
             {messages.map((msg, i) => {
               const isMine = msg.senderId === currentUserId;
@@ -115,7 +115,7 @@ export default function ConversationPage() {
           </>
         ) : (
           <div className="flex-1 flex items-center justify-center text-muted-foreground text-sm h-full pt-20">
-            Channel empty. Send a packet.
+            No messages yet. Say hello!
           </div>
         )}
       </div>
