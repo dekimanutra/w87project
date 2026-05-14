@@ -69,7 +69,7 @@ export default function Home() {
                 size="sm" 
                 onClick={handlePost} 
                 disabled={!content.trim() || createPost.isPending}
-                className="bg-primary hover:bg-primary/90 shadow-[0_0_10px_rgba(59,130,246,0.3)]"
+                className="bg-primary hover:bg-primary/90 shadow-[0_0_10px_rgba(0,255,128,0.3)]"
                 data-testid="button-submit-post"
               >
                 {createPost.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Send className="w-4 h-4 mr-2" /> Broadcast</>}

@@ -69,7 +69,7 @@ export function PostCard({ post }: PostCardProps) {
           <div className="flex items-center gap-6 text-muted-foreground">
             <button 
               onClick={handleLike} 
-              className={`flex items-center gap-1.5 text-xs transition-colors group ${isLikedLocally ? 'text-accent drop-shadow-[0_0_5px_rgba(59,130,246,0.5)]' : 'hover:text-foreground'}`}
+              className={`flex items-center gap-1.5 text-xs transition-colors group ${isLikedLocally ? 'text-accent drop-shadow-[0_0_6px_rgba(0,255,128,0.6)]' : 'hover:text-foreground'}`}
               data-testid={`button-like-${post.id}`}
             >
               <motion.div whileTap={{ scale: 0.8 }}>

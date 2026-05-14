@@ -150,7 +150,7 @@ export default function AuthPage() {
   return (
     <div className="flex-1 flex flex-col items-center justify-center p-6 bg-background relative overflow-hidden">
       <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_40%,rgba(59,130,246,0.07),transparent)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_40%,rgba(0,255,128,0.06),transparent)]" />
         <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent" />
       </div>
 
@@ -161,7 +161,7 @@ export default function AuthPage() {
         className="w-full max-w-sm relative z-10"
       >
         <div className="text-center mb-8 space-y-1">
-          <h1 className="text-5xl font-black tracking-tight text-primary drop-shadow-[0_0_20px_rgba(59,130,246,0.6)]">
+          <h1 className="text-5xl font-black tracking-tight text-primary drop-shadow-[0_0_20px_rgba(0,255,128,0.6)]">
             W87
           </h1>
           <p className="text-muted-foreground text-xs tracking-[0.25em] uppercase">
@@ -268,7 +268,7 @@ export default function AuthPage() {
 
                 <Button
                   type="submit"
-                  className="w-full bg-primary text-primary-foreground hover:bg-primary/90 mt-2 shadow-[0_0_20px_rgba(59,130,246,0.25)] transition-all font-semibold tracking-wide"
+                  className="w-full bg-primary text-primary-foreground hover:bg-primary/90 mt-2 shadow-[0_0_20px_rgba(0,255,128,0.25)] transition-all font-semibold tracking-wide"
                   disabled={loading}
                 >
                   {loading ? (

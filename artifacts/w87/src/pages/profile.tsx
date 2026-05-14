@@ -268,7 +268,7 @@ function EditDrawer({
               <Button
                 onClick={() => onSave(data)}
                 disabled={saving}
-                className="w-full bg-primary hover:bg-primary/90 font-semibold shadow-[0_0_20px_rgba(59,130,246,0.2)] mt-2"
+                className="w-full bg-primary hover:bg-primary/90 font-semibold shadow-[0_0_20px_rgba(0,255,128,0.2)] mt-2"
               >
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save Configuration"}
               </Button>
@@ -453,7 +453,7 @@ export default function ProfilePage() {
               className="w-full h-full object-cover"
             />
           ) : (
-            <div className="w-full h-full bg-[radial-gradient(ellipse_at_top,rgba(59,130,246,0.15),transparent_70%)] bg-gradient-to-br from-primary/10 via-secondary/20 to-background" />
+            <div className="w-full h-full bg-[radial-gradient(ellipse_at_top,rgba(0,255,128,0.12),transparent_70%)] bg-gradient-to-br from-primary/10 via-secondary/20 to-background" />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-background/60 via-transparent to-transparent" />
         </div>
@@ -491,7 +491,7 @@ export default function ProfilePage() {
                 className={`rounded-full font-semibold text-xs h-8 px-4 transition-all ${
                   profile.isFollowing
                     ? "bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border"
-                    : "bg-primary text-primary-foreground hover:bg-primary/90 shadow-[0_0_12px_rgba(59,130,246,0.35)]"
+                    : "bg-primary text-primary-foreground hover:bg-primary/90 shadow-[0_0_12px_rgba(0,255,128,0.35)]"
                 }`}
               >
                 {followMutation.isPending ? (

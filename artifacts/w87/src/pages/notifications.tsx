@@ -53,7 +53,7 @@ export default function NotificationsPage() {
           <div className="divide-y divide-border">
             {notifications.map((notif: any) => {
               let Icon = Heart;
-              let iconColor = "text-accent drop-shadow-[0_0_5px_rgba(59,130,246,0.5)]";
+              let iconColor = "text-accent drop-shadow-[0_0_5px_rgba(0,255,128,0.5)]";
               let actionText = "liked your post";
               let link = `/post/${notif.post?.id}`;
 

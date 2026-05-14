@@ -102,7 +102,7 @@ export default function ConversationPage() {
                   <div 
                     className={`max-w-[85%] px-4 py-2.5 text-sm ${
                       isMine 
-                        ? 'bg-primary text-primary-foreground rounded-tl-2xl rounded-tr-sm rounded-bl-2xl rounded-br-2xl shadow-[0_2px_10px_rgba(59,130,246,0.2)]' 
+                        ? 'bg-primary text-primary-foreground rounded-tl-2xl rounded-tr-sm rounded-bl-2xl rounded-br-2xl shadow-[0_2px_10px_rgba(0,255,128,0.25)]' 
                         : 'bg-secondary text-secondary-foreground rounded-tl-sm rounded-tr-2xl rounded-bl-2xl rounded-br-2xl border border-border'
                     }`}
                   >
