@@ -1,89 +1,47 @@
 import { useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import { Loader2, User, Mail, Lock, AtSign, Upload, X } from "lucide-react";
 
-const inputClass =
-  "bg-white/5 border-white/10 focus-visible:ring-primary font-mono pl-9 text-sm placeholder:text-white/20 text-white";
+type Tab = "connect" | "initialize";
 
-function FieldIcon({ icon: Icon }: { icon: React.ElementType }) {
-  return (
-    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white/30 pointer-events-none">
-      <Icon className="w-4 h-4" />
-    </span>
-  );
-}
-
-function Field({
-  id,
-  label,
-  icon,
+function UnderlineInput({
+  icon: Icon,
   type = "text",
   placeholder,
   value,
   onChange,
   required = false,
-  hint,
+  autoComplete,
 }: {
-  id: string;
-  label: string;
   icon: React.ElementType;
   type?: string;
   placeholder: string;
   value: string;
   onChange: (v: string) => void;
   required?: boolean;
-  hint?: string;
+  autoComplete?: string;
 }) {
   return (
-    <div className="space-y-1.5">
-      <Label
-        htmlFor={id}
-        className="text-xs uppercase tracking-wider text-white/40"
-      >
-        {label}
-      </Label>
-      <div className="relative">
-        <FieldIcon icon={icon} />
-        <Input
-          id={id}
-          type={type}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          required={required}
-          className={inputClass}
-          placeholder={placeholder}
-          autoComplete={
-            type === "password"
-              ? "current-password"
-              : id === "email"
-                ? "email"
-                : undefined
-          }
-        />
-      </div>
-      {hint && (
-        <p className="text-xs text-white/25 pl-1">{hint}</p>
-      )}
+    <div className="relative">
+      <Icon className="absolute left-0 top-1/2 -translate-y-1/2 w-5 h-5 text-white/50" />
+      <input
+        type={type}
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        required={required}
+        autoComplete={autoComplete}
+        className="w-full bg-transparent border-b border-white/20 py-3 pl-8 pr-4 text-white placeholder:text-white/30 focus:border-white focus:outline-none transition-colors duration-300 text-sm"
+      />
     </div>
   );
 }
 
-const slideVariants = {
-  enterRight: { x: 40, opacity: 0 },
-  enterLeft: { x: -40, opacity: 0 },
-  center: { x: 0, opacity: 1 },
-  exitLeft: { x: -40, opacity: 0 },
-  exitRight: { x: 40, opacity: 0 },
-};
-
 function GoogleIcon() {
   return (
-    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none">
+    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
       <path
         d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
         fill="#4285F4"
@@ -93,7 +51,7 @@ function GoogleIcon() {
         fill="#34A853"
       />
       <path
-        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"
+        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
         fill="#FBBC05"
       />
       <path
@@ -105,8 +63,7 @@ function GoogleIcon() {
 }
 
 export default function AuthPage() {
-  const [isLogin, setIsLogin] = useState(true);
-  const [direction, setDirection] = useState<1 | -1>(1);
+  const [activeTab, setActiveTab] = useState<Tab>("connect");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -121,11 +78,6 @@ export default function AuthPage() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const { toast } = useToast();
-
-  const toggle = (toLogin: boolean) => {
-    setDirection(toLogin ? -1 : 1);
-    setIsLogin(toLogin);
-  };
 
   const handleAvatarSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -148,9 +100,7 @@ export default function AuthPage() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const uploadAvatarToSupabase = async (
-    userId: string
-  ): Promise<string | null> => {
+  const uploadAvatarToSupabase = async (userId: string): Promise<string | null> => {
     if (!avatarFile) return null;
     setUploadingAvatar(true);
     const ext = avatarFile.name.split(".").pop() || "png";
@@ -163,7 +113,7 @@ export default function AuthPage() {
     if (uploadError) {
       if (uploadError.message?.toLowerCase().includes("bucket")) {
         throw new Error(
-          "Avatar upload failed: the 'avatars' storage bucket doesn't exist in your Supabase project. Please create it in the Supabase dashboard, or skip the avatar for now."
+          "Avatar upload failed: the 'avatars' storage bucket doesn't exist. Please create it in the Supabase dashboard."
         );
       }
       throw uploadError;
@@ -194,22 +144,17 @@ export default function AuthPage() {
     }
   };
 
-  const handleAuth = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
     try {
-      if (isLogin) {
-        const { error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
+      if (activeTab === "connect") {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       } else {
         if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
-          throw new Error(
-            "Username must be 3\u201320 characters: letters, numbers, or underscores only."
-          );
+          throw new Error("Username must be 3–20 characters: letters, numbers, or underscores only.");
         }
 
         const { data, error } = await supabase.auth.signUp({
@@ -260,248 +205,111 @@ export default function AuthPage() {
         } else {
           toast({
             title: "Almost there",
-            description:
-              "Check your email to confirm your account, then log in.",
+            description: "Check your email to confirm your account, then log in.",
           });
         }
       }
     } catch (error: any) {
-      toast({
-        title: "Error",
-        description: error.message,
-        variant: "destructive",
-      });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center p-6 bg-black relative overflow-hidden min-h-screen">
-      {/* Animated background orbs */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <motion.div
-          className="absolute -top-32 -left-32 w-96 h-96 rounded-full"
-          style={{
-            background:
-              "radial-gradient(circle, rgba(0,255,128,0.12) 0%, transparent 70%)",
-          }}
-          animate={{ scale: [1, 1.15, 1], opacity: [0.6, 1, 0.6] }}
-          transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-        />
-        <motion.div
-          className="absolute -bottom-40 -right-40 w-[500px] h-[500px] rounded-full"
-          style={{
-            background:
-              "radial-gradient(circle, rgba(0,255,128,0.08) 0%, transparent 70%)",
-          }}
-          animate={{ scale: [1.1, 1, 1.1], opacity: [0.5, 0.9, 0.5] }}
-          transition={{
-            duration: 8,
-            repeat: Infinity,
-            ease: "easeInOut",
-            delay: 2,
-          }}
-        />
-        <motion.div
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 rounded-full"
-          style={{
-            background:
-              "radial-gradient(circle, rgba(0,255,128,0.05) 0%, transparent 70%)",
-          }}
-          animate={{ scale: [1, 1.3, 1], opacity: [0.3, 0.7, 0.3] }}
-          transition={{
-            duration: 10,
-            repeat: Infinity,
-            ease: "easeInOut",
-            delay: 4,
-          }}
-        />
+    <div className="min-h-screen bg-black flex flex-col items-center justify-center px-4 py-12 relative overflow-hidden">
+      {/* Subtle grid background */}
+      <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:64px_64px] [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_70%)]" />
 
-        {/* Grid overlay */}
-        <div
-          className="absolute inset-0 opacity-[0.03]"
-          style={{
-            backgroundImage:
-              "linear-gradient(rgba(0,255,128,1) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,128,1) 1px, transparent 1px)",
-            backgroundSize: "40px 40px",
-          }}
-        />
+      {/* Content */}
+      <div className="relative z-10 flex flex-col items-center gap-10 w-full max-w-md">
 
-        {/* Top scan line */}
-        <motion.div
-          className="absolute left-0 right-0 h-px"
-          style={{
-            background:
-              "linear-gradient(90deg, transparent, rgba(0,255,128,0.3), transparent)",
-          }}
-          animate={{ top: ["0%", "100%"] }}
-          transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
-        />
-
-        {/* Bottom glow line */}
-        <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent" />
-      </div>
-
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="w-full max-w-sm relative z-10"
-      >
         {/* Logo */}
-        <div className="text-center mb-8 space-y-2">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-          >
-            <h1 className="text-6xl font-black tracking-tight text-primary drop-shadow-[0_0_30px_rgba(0,255,128,0.7)]">
-              W87
-            </h1>
-          </motion.div>
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.5, delay: 0.3 }}
-            className="text-white/30 text-xs tracking-[0.3em] uppercase"
-          >
-            {isLogin ? "Welcome Back" : "Join the Network"}
-          </motion.p>
-        </div>
-
-        {/* Glassmorphism card */}
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          className="rounded-2xl border border-white/10 overflow-hidden"
-          style={{
-            background: "rgba(255,255,255,0.04)",
-            backdropFilter: "blur(24px)",
-            WebkitBackdropFilter: "blur(24px)",
-            boxShadow:
-              "0 8px 32px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.06), 0 0 0 1px rgba(0,255,128,0.06)",
-          }}
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.8, ease: "easeOut" }}
+          className="logo-glow"
         >
-          {/* Tab switcher */}
-          <div className="flex border-b border-white/[0.06]">
-            <button
-              type="button"
-              onClick={() => toggle(true)}
-              className={`flex-1 py-3.5 text-xs uppercase tracking-widest font-semibold transition-all duration-200 ${
-                isLogin
-                  ? "text-primary border-b-2 border-primary -mb-px"
-                  : "text-white/30 hover:text-white/60"
-              }`}
-            >
-              Log In
-            </button>
-            <button
-              type="button"
-              onClick={() => toggle(false)}
-              className={`flex-1 py-3.5 text-xs uppercase tracking-widest font-semibold transition-all duration-200 ${
-                !isLogin
-                  ? "text-primary border-b-2 border-primary -mb-px"
-                  : "text-white/30 hover:text-white/60"
-              }`}
-            >
-              Sign Up
-            </button>
-          </div>
+          <h1 className="text-8xl font-bold tracking-tighter text-white select-none">
+            W87
+          </h1>
+        </motion.div>
 
-          <div className="p-6 space-y-4">
-            {/* Google OAuth button */}
-            <button
-              type="button"
-              onClick={handleGoogleAuth}
-              disabled={googleLoading || loading}
-              className="w-full flex items-center justify-center gap-3 py-2.5 px-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/20 transition-all duration-200 text-sm font-medium text-white/80 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{
-                backdropFilter: "blur(8px)",
-              }}
-            >
-              {googleLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin text-white/50" />
-              ) : (
-                <GoogleIcon />
-              )}
-              <span>Continue with Google</span>
-            </button>
+        {/* Tagline */}
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.3, duration: 0.6 }}
+          className="text-white/40 text-sm tracking-[0.2em] uppercase font-light -mt-6"
+        >
+          by ALEX MONTANA
+        </motion.p>
 
-            {/* Divider */}
-            <div className="flex items-center gap-3">
-              <div className="flex-1 h-px bg-white/[0.06]" />
-              <span className="text-xs text-white/25 tracking-widest uppercase">
-                or
-              </span>
-              <div className="flex-1 h-px bg-white/[0.06]" />
+        {/* Auth Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5, duration: 0.6, ease: "easeOut" }}
+          className="w-full"
+        >
+          <div className="relative rounded-2xl border border-white/10 bg-white/[0.02] backdrop-blur-xl p-8">
+
+            {/* Tabs */}
+            <div className="flex mb-8 border-b border-white/10">
+              <button
+                type="button"
+                onClick={() => setActiveTab("connect")}
+                className={`flex-1 pb-4 text-sm font-medium tracking-wider uppercase transition-all duration-300 ${
+                  activeTab === "connect"
+                    ? "text-white border-b-2 border-white -mb-[1px]"
+                    : "text-white/40 hover:text-white/60"
+                }`}
+              >
+                Connect
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("initialize")}
+                className={`flex-1 pb-4 text-sm font-medium tracking-wider uppercase transition-all duration-300 ${
+                  activeTab === "initialize"
+                    ? "text-white border-b-2 border-white -mb-[1px]"
+                    : "text-white/40 hover:text-white/60"
+                }`}
+              >
+                Registration
+              </button>
             </div>
 
-            {/* Email/password form */}
-            <div className="relative overflow-hidden">
-              <AnimatePresence mode="wait" initial={false} custom={direction}>
-                <motion.form
-                  key={isLogin ? "login" : "signup"}
-                  custom={direction}
-                  variants={slideVariants}
-                  initial={direction > 0 ? "enterRight" : "enterLeft"}
-                  animate="center"
-                  exit={direction > 0 ? "exitLeft" : "exitRight"}
-                  transition={{ duration: 0.28, ease: "easeInOut" }}
-                  onSubmit={handleAuth}
-                  className="space-y-4"
-                >
-                  {!isLogin && (
-                    <div className="grid grid-cols-2 gap-3">
-                      <Field
-                        id="username"
-                        label="Username"
-                        icon={AtSign}
-                        placeholder="your_name"
-                        value={username}
-                        onChange={setUsername}
-                        required
-                        hint="3–20 chars, a–z 0–9 _"
-                      />
-                      <Field
-                        id="displayName"
-                        label="Display Name"
-                        icon={User}
-                        placeholder="Your Name"
-                        value={displayName}
-                        onChange={setDisplayName}
-                      />
-                    </div>
-                  )}
-
-                  <Field
-                    id="email"
-                    label="Email"
-                    icon={Mail}
-                    type="email"
-                    placeholder="you@example.com"
-                    value={email}
-                    onChange={setEmail}
-                    required
-                  />
-
-                  <Field
-                    id="password"
-                    label="Password"
-                    icon={Lock}
-                    type="password"
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={setPassword}
-                    required
-                  />
-
-                  {!isLogin && (
-                    <div className="space-y-1.5">
-                      <Label className="text-xs uppercase tracking-wider text-white/40">
-                        Avatar
-                      </Label>
+            {/* Form */}
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <AnimatePresence mode="wait">
+                {activeTab === "initialize" && (
+                  <motion.div
+                    key="reg-fields"
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="space-y-6 overflow-hidden"
+                  >
+                    <UnderlineInput
+                      icon={AtSign}
+                      placeholder="@username"
+                      value={username}
+                      onChange={setUsername}
+                      required
+                      autoComplete="username"
+                    />
+                    <UnderlineInput
+                      icon={User}
+                      placeholder="Display name"
+                      value={displayName}
+                      onChange={setDisplayName}
+                      autoComplete="name"
+                    />
+                    {/* Avatar upload */}
+                    <div>
                       <input
                         ref={fileInputRef}
                         type="file"
@@ -511,17 +319,13 @@ export default function AuthPage() {
                       />
                       {avatarPreview ? (
                         <div className="relative w-fit">
-                          <div className="w-16 h-16 rounded-xl overflow-hidden border border-white/10">
-                            <img
-                              src={avatarPreview}
-                              alt="Preview"
-                              className="w-full h-full object-cover"
-                            />
+                          <div className="w-14 h-14 rounded-xl overflow-hidden border border-white/20">
+                            <img src={avatarPreview} alt="Preview" className="w-full h-full object-cover" />
                           </div>
                           <button
                             type="button"
                             onClick={clearAvatar}
-                            className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-destructive text-white flex items-center justify-center"
+                            className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-white/20 text-white flex items-center justify-center hover:bg-white/40 transition-colors"
                           >
                             <X className="w-3 h-3" />
                           </button>
@@ -530,72 +334,108 @@ export default function AuthPage() {
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="flex items-center gap-2 px-3 py-2 rounded-lg border border-dashed border-white/10 hover:border-primary/40 hover:bg-primary/5 transition-all text-sm text-white/30 hover:text-white/60"
+                          className="flex items-center gap-2 text-sm text-white/30 hover:text-white/60 transition-colors duration-300 border-b border-white/20 py-3 w-full"
                         >
-                          <Upload className="w-4 h-4" />
-                          Choose an image
+                          <Upload className="w-5 h-5" />
+                          Upload avatar (optional)
                         </button>
                       )}
                     </div>
-                  )}
-
-                  <Button
-                    type="submit"
-                    className="w-full mt-2 font-semibold tracking-wide transition-all duration-200"
-                    style={{
-                      background: "hsl(150 100% 50%)",
-                      color: "#000",
-                      boxShadow:
-                        "0 0 24px rgba(0,255,128,0.3), 0 0 48px rgba(0,255,128,0.1)",
-                    }}
-                    disabled={loading || uploadingAvatar}
-                  >
-                    {loading || uploadingAvatar ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : isLogin ? (
-                      "Log In"
-                    ) : (
-                      "Create Account"
-                    )}
-                  </Button>
-                </motion.form>
+                  </motion.div>
+                )}
               </AnimatePresence>
+
+              <UnderlineInput
+                icon={Mail}
+                type="email"
+                placeholder="Email"
+                value={email}
+                onChange={setEmail}
+                required
+                autoComplete="email"
+              />
+
+              <UnderlineInput
+                icon={Lock}
+                type="password"
+                placeholder="Password"
+                value={password}
+                onChange={setPassword}
+                required
+                autoComplete={activeTab === "connect" ? "current-password" : "new-password"}
+              />
+
+              {/* Submit Button */}
+              <motion.button
+                type="submit"
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                disabled={loading || uploadingAvatar}
+                className="w-full mt-2 py-3 px-6 bg-white text-black font-semibold rounded-full hover:bg-white/90 transition-colors duration-300 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {loading || uploadingAvatar ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : activeTab === "connect" ? (
+                  "Connect"
+                ) : (
+                  "Register"
+                )}
+              </motion.button>
+            </form>
+
+            {/* Divider */}
+            <div className="flex items-center gap-4 mt-8">
+              <div className="flex-1 h-px bg-white/10" />
+              <span className="text-white/30 text-xs uppercase tracking-wider">or</span>
+              <div className="flex-1 h-px bg-white/10" />
             </div>
+
+            {/* Google Auth Button */}
+            <motion.button
+              type="button"
+              onClick={handleGoogleAuth}
+              disabled={googleLoading || loading}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              className="w-full mt-6 py-3 px-6 bg-transparent border border-white/20 text-white font-medium rounded-full hover:bg-white/5 hover:border-white/40 transition-all duration-300 flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {googleLoading ? (
+                <Loader2 className="w-5 h-5 animate-spin text-white/50" />
+              ) : (
+                <GoogleIcon />
+              )}
+              Continue with Google
+            </motion.button>
+
+            {/* Forgot credentials */}
+            {activeTab === "connect" && (
+              <p className="mt-6 text-center text-sm text-white/40">
+                <button
+                  type="button"
+                  className="hover:text-white/60 transition-colors duration-300"
+                  onClick={() => toast({ title: "Password reset", description: "Coming soon." })}
+                >
+                  Forgot credentials?
+                </button>
+              </p>
+            )}
           </div>
         </motion.div>
 
-        {/* Toggle link */}
-        <motion.p
+        {/* Status Indicator */}
+        <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 0.4 }}
-          className="text-center text-xs text-white/25 mt-6"
+          transition={{ delay: 1, duration: 0.5 }}
+          className="flex items-center gap-2 text-xs font-mono text-white/40"
         >
-          {isLogin ? (
-            <>
-              New here?{" "}
-              <button
-                type="button"
-                onClick={() => toggle(false)}
-                className="text-primary/70 hover:text-primary underline underline-offset-2 transition-colors"
-              >
-                Create an account
-              </button>
-            </>
-          ) : (
-            <>
-              Already have an account?{" "}
-              <button
-                type="button"
-                onClick={() => toggle(true)}
-                className="text-primary/70 hover:text-primary underline underline-offset-2 transition-colors"
-              >
-                Log in
-              </button>
-            </>
-          )}
-        </motion.p>
-      </motion.div>
+          <span className="relative flex h-2 w-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500" />
+          </span>
+          <span className="tracking-wider uppercase">System Status: Online</span>
+        </motion.div>
+      </div>
     </div>
   );
 }

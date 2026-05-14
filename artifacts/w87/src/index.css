@@ -104,6 +104,19 @@
   --ring: 150 100% 50%;
 }
 
+@keyframes pulse-glow {
+  0%, 100% {
+    filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.4)) drop-shadow(0 0 40px rgba(255, 255, 255, 0.2));
+  }
+  50% {
+    filter: drop-shadow(0 0 30px rgba(255, 255, 255, 0.6)) drop-shadow(0 0 60px rgba(255, 255, 255, 0.3));
+  }
+}
+
+.logo-glow {
+  animation: pulse-glow 3s ease-in-out infinite;
+}
+
 @layer base {
   * {
     @apply border-border;
