@@ -13,7 +13,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { PostCard } from "@/components/post-card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
 import {
   ArrowLeft,
   Edit3,
@@ -25,15 +24,15 @@ import {
   UserPlus,
   MoreHorizontal,
   X,
+  Calendar,
+  Camera,
 } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
+import { format } from "date-fns";
 
-// ─── Avatar initials ────────────────────────────────────────────────────────
+// ─── Avatar ───────────────────────────────────────────────────────────────────
 
 function Avatar({
   src,
@@ -46,15 +45,13 @@ function Avatar({
 }) {
   const dim = size === "lg" ? "w-24 h-24" : "w-10 h-10";
   const text = size === "lg" ? "text-3xl" : "text-sm";
-  const ring = size === "lg" ? "ring-4 ring-background" : "ring-2 ring-border";
+  const ring = size === "lg" ? "ring-4 ring-background" : "ring-2 ring-background";
   return (
-    <div
-      className={`${dim} rounded-full ${ring} bg-secondary flex items-center justify-center overflow-hidden shrink-0 shadow-lg`}
-    >
+    <div className={`${dim} rounded-full ${ring} bg-secondary flex items-center justify-center overflow-hidden shrink-0 shadow-xl`}>
       {src ? (
         <img src={src} alt={name} className="w-full h-full object-cover" />
       ) : (
-        <span className={`${text} font-bold text-muted-foreground`}>
+        <span className={`${text} font-black text-muted-foreground`}>
           {name[0]?.toUpperCase()}
         </span>
       )}
@@ -62,66 +59,71 @@ function Avatar({
   );
 }
 
-// ─── Stat pill ───────────────────────────────────────────────────────────────
+// ─── Stats ────────────────────────────────────────────────────────────────────
 
 function Stat({ value, label }: { value: number; label: string }) {
   return (
-    <div className="text-center">
-      <p className="text-lg font-bold text-foreground leading-none">{value}</p>
+    <button className="text-center group">
+      <p className="text-lg font-black text-foreground leading-none group-hover:text-primary transition-colors">
+        {value.toLocaleString()}
+      </p>
       <p className="text-xs text-muted-foreground mt-0.5">{label}</p>
-    </div>
+    </button>
   );
 }
 
-// ─── Pinned post card ────────────────────────────────────────────────────────
+// ─── Pinned post card ─────────────────────────────────────────────────────────
 
 function PinnedPostCard({
   post,
   isOwner,
   onUnpin,
+  currentUserId,
 }: {
   post: Post;
   isOwner: boolean;
   onUnpin: () => void;
+  currentUserId?: string;
 }) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="mx-4 my-3 rounded-xl border border-primary/20 bg-primary/5 overflow-hidden"
+      className="mx-4 my-3 rounded-2xl border border-primary/20 bg-primary/[0.04] overflow-hidden"
     >
-      <div className="flex items-center gap-1.5 px-3 pt-2.5 pb-1">
+      <div className="flex items-center gap-1.5 px-4 pt-3 pb-1">
         <Pin className="w-3 h-3 text-primary" />
-        <span className="text-xs text-primary font-semibold uppercase tracking-wider">
-          Pinned Transmission
+        <span className="text-xs text-primary font-semibold uppercase tracking-widest">
+          Pinned
         </span>
         {isOwner && (
           <button
             onClick={onUnpin}
-            className="ml-auto text-muted-foreground hover:text-destructive transition-colors"
-            title="Unpin"
+            className="ml-auto p-1 rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-3 h-3" />
           </button>
         )}
       </div>
-      <PostCard post={post} />
+      <PostCard post={post} currentUserId={currentUserId} />
     </motion.div>
   );
 }
 
-// ─── Profile post row (with pin button for owner) ────────────────────────────
+// ─── Profile post row with pin menu ──────────────────────────────────────────
 
 function ProfilePostRow({
   post,
   isOwner,
   isPinned,
   onPin,
+  currentUserId,
 }: {
   post: Post;
   isOwner: boolean;
   isPinned: boolean;
   onPin: (postId: string | null) => void;
+  currentUserId?: string;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -135,7 +137,7 @@ function ProfilePostRow({
               e.stopPropagation();
               setMenuOpen(v => !v);
             }}
-            className="p-1 rounded-full text-muted-foreground hover:text-foreground hover:bg-card transition-colors"
+            className="p-1.5 rounded-full text-muted-foreground/40 hover:text-muted-foreground hover:bg-secondary/60 transition-all"
           >
             <MoreHorizontal className="w-4 h-4" />
           </button>
@@ -146,7 +148,7 @@ function ProfilePostRow({
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.9, y: -4 }}
                 transition={{ duration: 0.12 }}
-                className="absolute right-0 top-7 bg-card border border-border rounded-xl shadow-xl py-1 w-40 z-20"
+                className="absolute right-0 top-8 bg-card border border-border rounded-xl shadow-2xl py-1 w-40 z-20"
               >
                 <button
                   onClick={e => {
@@ -154,17 +156,17 @@ function ProfilePostRow({
                     onPin(isPinned ? null : post.id);
                     setMenuOpen(false);
                   }}
-                  className="flex items-center gap-2 w-full px-3 py-2 text-sm hover:bg-secondary/50 transition-colors"
+                  className="flex items-center gap-2 w-full px-3 py-2.5 text-sm hover:bg-secondary/50 transition-colors"
                 >
                   {isPinned ? (
                     <>
                       <PinOff className="w-3.5 h-3.5 text-muted-foreground" />
-                      Unpin post
+                      <span>Unpin post</span>
                     </>
                   ) : (
                     <>
                       <Pin className="w-3.5 h-3.5 text-primary" />
-                      Pin to profile
+                      <span>Pin to profile</span>
                     </>
                   )}
                 </button>
@@ -173,12 +175,12 @@ function ProfilePostRow({
           </AnimatePresence>
         </div>
       )}
-      <PostCard post={post} />
+      <PostCard post={post} currentUserId={currentUserId} />
     </div>
   );
 }
 
-// ─── Edit drawer ─────────────────────────────────────────────────────────────
+// ─── Edit drawer ──────────────────────────────────────────────────────────────
 
 type EditData = {
   displayName: string;
@@ -193,46 +195,63 @@ function EditDrawer({
   initial,
   onSave,
   saving,
+  userId,
 }: {
   open: boolean;
   onClose: () => void;
   initial: EditData;
   onSave: (data: EditData) => void;
   saving: boolean;
+  userId?: string;
 }) {
   const [data, setData] = useState<EditData>(initial);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [uploadingBanner, setUploadingBanner] = useState(false);
+  const avatarRef = useRef<HTMLInputElement>(null);
+  const bannerRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
+
   useEffect(() => {
     if (open) setData(initial);
   }, [open, JSON.stringify(initial)]);
 
-  const field = (
-    key: keyof EditData,
-    label: string,
-    placeholder: string,
-    multiline = false
-  ) => (
-    <div className="space-y-1.5">
-      <Label className="text-xs uppercase tracking-wider text-muted-foreground">
-        {label}
-      </Label>
-      {multiline ? (
-        <Textarea
-          value={data[key]}
-          onChange={e => setData(d => ({ ...d, [key]: e.target.value }))}
-          placeholder={placeholder}
-          className="bg-background border-border resize-none text-sm"
-          rows={3}
-        />
-      ) : (
-        <Input
-          value={data[key]}
-          onChange={e => setData(d => ({ ...d, [key]: e.target.value }))}
-          placeholder={placeholder}
-          className="bg-background border-border text-sm"
-        />
-      )}
-    </div>
-  );
+  const uploadFile = async (
+    file: File,
+    path: string,
+    bucket: string,
+    setLoading: (v: boolean) => void
+  ): Promise<string | null> => {
+    setLoading(true);
+    try {
+      const { error } = await supabase.storage.from(bucket).upload(path, file, { upsert: true });
+      if (error) throw error;
+      const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(path);
+      return urlData.publicUrl;
+    } catch (err: any) {
+      toast({ title: "Upload failed", description: err.message, variant: "destructive" });
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAvatarFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !userId) return;
+    const ext = file.name.split(".").pop() || "jpg";
+    const url = await uploadFile(file, `${userId}/avatar.${ext}`, "avatars", setUploadingAvatar);
+    if (url) setData(d => ({ ...d, avatarUrl: url }));
+  };
+
+  const handleBannerFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !userId) return;
+    const ext = file.name.split(".").pop() || "jpg";
+    const url = await uploadFile(file, `${userId}/banner.${ext}`, "avatars", setUploadingBanner);
+    if (url) setData(d => ({ ...d, bannerUrl: url }));
+  };
+
+  const isBusy = saving || uploadingAvatar || uploadingBanner;
 
   return (
     <AnimatePresence>
@@ -243,7 +262,7 @@ function EditDrawer({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/60 z-40 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/70 z-40 backdrop-blur-sm"
             onClick={onClose}
           />
           <motion.div
@@ -251,27 +270,117 @@ function EditDrawer({
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
-            transition={{ type: "spring", damping: 30, stiffness: 350 }}
-            className="fixed bottom-0 left-0 right-0 z-50 bg-card rounded-t-2xl border-t border-border shadow-2xl max-w-[480px] mx-auto"
+            transition={{ type: "spring", damping: 32, stiffness: 380 }}
+            className="fixed bottom-0 left-0 right-0 z-50 bg-card rounded-t-3xl border-t border-border shadow-2xl max-w-[480px] mx-auto"
           >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+            {/* Handle */}
+            <div className="flex justify-center pt-3 pb-1">
+              <div className="w-10 h-1 rounded-full bg-border" />
+            </div>
+
+            <div className="flex items-center justify-between px-4 py-3">
               <h2 className="font-bold text-base">Edit Profile</h2>
               <button onClick={onClose} className="p-1.5 rounded-full hover:bg-secondary transition-colors">
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4 text-muted-foreground" />
               </button>
             </div>
-            <div className="p-4 space-y-4 max-h-[70vh] overflow-y-auto pb-safe">
-              {field("displayName", "Display Name", "Your name")}
-              {field("bio", "Bio", "Tell the network about yourself...", true)}
-              {field("avatarUrl", "Avatar URL", "https://...")}
-              {field("bannerUrl", "Banner URL", "https://...")}
-              <Button
+
+            <div className="px-4 pb-8 space-y-5 max-h-[72vh] overflow-y-auto">
+              {/* Avatar picker */}
+              <div>
+                <p className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Avatar</p>
+                <div className="flex items-center gap-4">
+                  <div className="relative">
+                    <div className="w-16 h-16 rounded-full bg-secondary border border-border overflow-hidden">
+                      {data.avatarUrl ? (
+                        <img src={data.avatarUrl} className="w-full h-full object-cover" alt="avatar" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-xl font-black text-muted-foreground">
+                          {data.displayName[0]?.toUpperCase() || "?"}
+                        </div>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => avatarRef.current?.click()}
+                      disabled={uploadingAvatar}
+                      className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-primary border-2 border-card flex items-center justify-center"
+                    >
+                      {uploadingAvatar ? <Loader2 className="w-3 h-3 animate-spin text-primary-foreground" /> : <Camera className="w-3 h-3 text-primary-foreground" />}
+                    </button>
+                    <input ref={avatarRef} type="file" accept="image/*" onChange={handleAvatarFile} className="hidden" />
+                  </div>
+                  <div className="flex-1">
+                    <input
+                      value={data.avatarUrl}
+                      onChange={e => setData(d => ({ ...d, avatarUrl: e.target.value }))}
+                      placeholder="or paste image URL"
+                      className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-primary/50 transition-colors"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Banner picker */}
+              <div>
+                <p className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Banner</p>
+                <div
+                  className="relative h-20 rounded-xl border border-border overflow-hidden bg-secondary/30 cursor-pointer hover:border-primary/40 transition-colors"
+                  onClick={() => bannerRef.current?.click()}
+                >
+                  {data.bannerUrl ? (
+                    <img src={data.bannerUrl} className="w-full h-full object-cover" alt="banner" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center gap-2 text-muted-foreground/40">
+                      <Camera className="w-4 h-4" />
+                      <span className="text-xs">Upload banner</span>
+                    </div>
+                  )}
+                  {uploadingBanner && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                      <Loader2 className="w-5 h-5 animate-spin text-white" />
+                    </div>
+                  )}
+                  <input ref={bannerRef} type="file" accept="image/*" onChange={handleBannerFile} className="hidden" />
+                </div>
+                <input
+                  value={data.bannerUrl}
+                  onChange={e => setData(d => ({ ...d, bannerUrl: e.target.value }))}
+                  placeholder="or paste banner URL"
+                  className="w-full mt-2 bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-primary/50 transition-colors"
+                />
+              </div>
+
+              {/* Display name */}
+              <div>
+                <p className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Display Name</p>
+                <input
+                  value={data.displayName}
+                  onChange={e => setData(d => ({ ...d, displayName: e.target.value }))}
+                  placeholder="Your name"
+                  className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-primary/50 transition-colors"
+                />
+              </div>
+
+              {/* Bio */}
+              <div>
+                <p className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Bio</p>
+                <textarea
+                  value={data.bio}
+                  onChange={e => setData(d => ({ ...d, bio: e.target.value }))}
+                  placeholder="Tell the network about yourself..."
+                  rows={3}
+                  className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-primary/50 transition-colors resize-none"
+                />
+              </div>
+
+              <button
                 onClick={() => onSave(data)}
-                disabled={saving}
-                className="w-full bg-primary hover:bg-primary/90 font-semibold shadow-[0_0_20px_rgba(0,255,128,0.2)] mt-2"
+                disabled={isBusy}
+                className="w-full py-3 rounded-full font-semibold text-sm transition-all bg-primary text-primary-foreground shadow-[0_0_20px_rgba(0,255,128,0.25)] hover:shadow-[0_0_28px_rgba(0,255,128,0.35)] disabled:opacity-50 flex items-center justify-center gap-2"
               >
-                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save Configuration"}
-              </Button>
+                {isBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save Changes"}
+              </button>
             </div>
           </motion.div>
         </>
@@ -280,24 +389,24 @@ function EditDrawer({
   );
 }
 
-// ─── Loading skeleton ─────────────────────────────────────────────────────────
+// ─── Skeleton ─────────────────────────────────────────────────────────────────
 
 function ProfileSkeleton() {
   return (
     <div className="flex-1 pb-16 animate-pulse">
-      <div className="h-44 bg-secondary/40" />
+      <div className="h-52 bg-secondary/40" />
       <div className="px-4 -mt-12">
         <div className="flex justify-between items-end mb-4">
           <Skeleton className="w-24 h-24 rounded-full ring-4 ring-background" />
           <Skeleton className="w-24 h-9 rounded-full" />
         </div>
-        <Skeleton className="h-5 w-40 mb-1" />
+        <Skeleton className="h-5 w-44 mb-1.5" />
         <Skeleton className="h-4 w-28 mb-3" />
-        <Skeleton className="h-10 w-full mb-4" />
+        <Skeleton className="h-12 w-full mb-5 rounded-xl" />
         <div className="flex gap-6">
-          <Skeleton className="h-8 w-16" />
-          <Skeleton className="h-8 w-16" />
-          <Skeleton className="h-8 w-16" />
+          <Skeleton className="h-9 w-16" />
+          <Skeleton className="h-9 w-16" />
+          <Skeleton className="h-9 w-16" />
         </div>
       </div>
     </div>
@@ -317,6 +426,7 @@ export default function ProfilePage() {
   const [scrolled, setScrolled] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
 
+  const userId = user?.id;
   const currentUsername = (
     user?.user_metadata?.username || user?.email?.split("@")[0] || ""
   ).toLowerCase();
@@ -333,11 +443,10 @@ export default function ProfilePage() {
   const followMutation = useFollowUser();
   const updateMutation = useUpdateProfile();
 
-  // Sticky header transparency on scroll
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const onScroll = () => setScrolled(el.scrollTop > 140);
+    const onScroll = () => setScrolled(el.scrollTop > 160);
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => el.removeEventListener("scroll", onScroll);
   }, []);
@@ -384,9 +493,9 @@ export default function ProfilePage() {
   if (isLoading) return <ProfileSkeleton />;
   if (!profile) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-8 text-muted-foreground">
-        <p className="text-lg font-semibold">User not found</p>
-        <p className="text-sm mt-1">@{username} doesn't exist.</p>
+      <div className="flex-1 flex flex-col items-center justify-center p-8 text-muted-foreground gap-2">
+        <p className="text-lg font-bold">User not found</p>
+        <p className="text-sm">@{username} doesn't exist.</p>
       </div>
     );
   }
@@ -400,140 +509,150 @@ export default function ProfilePage() {
 
   const pinnedPostId = (profile as any).pinnedPost?.id ?? null;
 
+  const joinedDate = (() => {
+    try { return format(new Date(profile.createdAt), "MMMM yyyy"); } catch { return null; }
+  })();
+
   return (
     <div className="flex-1 flex flex-col relative overflow-hidden">
-      {/* ── Sticky floating header ─────────────────────────────────────── */}
+      {/* Floating header */}
       <motion.header
-        animate={{ backgroundColor: scrolled ? "hsl(var(--background)/0.9)" : "transparent" }}
+        animate={{
+          backgroundColor: scrolled ? "hsla(var(--background)/0.88)" : "transparent",
+        }}
         transition={{ duration: 0.2 }}
-        className="absolute top-0 left-0 right-0 z-30 h-14 flex items-center justify-between px-3 backdrop-blur-sm"
-        style={{ backdropFilter: scrolled ? "blur(12px)" : "none" }}
+        className="absolute top-0 left-0 right-0 z-30 h-14 flex items-center justify-between px-3"
+        style={{ backdropFilter: scrolled ? "blur(16px)" : "none" }}
       >
         <button
           onClick={() => window.history.back()}
-          className="w-9 h-9 rounded-full bg-background/60 border border-border/60 flex items-center justify-center backdrop-blur-md shadow-md hover:bg-background/80 transition-colors"
+          className="w-9 h-9 rounded-full bg-black/40 border border-white/10 flex items-center justify-center backdrop-blur-md shadow-md hover:bg-black/60 transition-colors"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4 text-white" />
         </button>
 
         <AnimatePresence>
           {scrolled && (
-            <motion.p
+            <motion.div
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 4 }}
-              className="font-bold text-sm absolute left-1/2 -translate-x-1/2"
+              className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center"
             >
-              {profile.displayName || profile.username}
-            </motion.p>
+              <p className="font-bold text-sm leading-tight">
+                {profile.displayName || profile.username}
+              </p>
+              <p className="text-xs text-muted-foreground leading-tight">
+                {profile.postCount} posts
+              </p>
+            </motion.div>
           )}
         </AnimatePresence>
 
-        <div className="flex gap-1.5">
-          {isOwner && (
-            <button
-              onClick={handleLogout}
-              className="w-9 h-9 rounded-full bg-background/60 border border-border/60 flex items-center justify-center backdrop-blur-md shadow-md hover:bg-destructive/20 hover:border-destructive/40 transition-colors"
-            >
-              <LogOut className="w-4 h-4 text-muted-foreground" />
-            </button>
-          )}
-        </div>
+        {isOwner && (
+          <button
+            onClick={handleLogout}
+            className="w-9 h-9 rounded-full bg-black/40 border border-white/10 flex items-center justify-center backdrop-blur-md shadow-md hover:bg-destructive/30 hover:border-destructive/40 transition-colors"
+          >
+            <LogOut className="w-4 h-4 text-white/80" />
+          </button>
+        )}
+        {!isOwner && <div className="w-9" />}
       </motion.header>
 
-      {/* ── Scrollable body ───────────────────────────────────────────── */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto pb-20">
+      {/* Scrollable content */}
+      <div ref={scrollRef} className="flex-1 overflow-y-auto pb-24">
 
         {/* Banner */}
-        <div className="relative h-44 bg-secondary/30 overflow-hidden">
+        <div className="relative h-52 bg-secondary/20 overflow-hidden">
           {profile.bannerUrl ? (
-            <img
-              src={profile.bannerUrl}
-              alt="Banner"
-              className="w-full h-full object-cover"
-            />
+            <img src={profile.bannerUrl} alt="Banner" className="w-full h-full object-cover" />
           ) : (
-            <div className="w-full h-full bg-[radial-gradient(ellipse_at_top,rgba(0,255,128,0.12),transparent_70%)] bg-gradient-to-br from-primary/10 via-secondary/20 to-background" />
+            <div className="w-full h-full bg-gradient-to-br from-primary/15 via-primary/5 to-transparent">
+              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(0,255,128,0.15),transparent_60%)]" />
+            </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-background/60 via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/10 to-transparent" />
         </div>
 
-        {/* Avatar + actions row */}
-        <div className="px-4 -mt-12 flex items-end justify-between mb-4">
+        {/* Avatar + action row */}
+        <div className="px-4 -mt-14 flex items-end justify-between mb-4">
           <motion.div
-            initial={{ scale: 0.85, opacity: 0 }}
+            initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: "spring", delay: 0.05 }}
+            transition={{ type: "spring", delay: 0.05, stiffness: 300 }}
           >
-            <Avatar
-              src={profile.avatarUrl}
-              name={profile.username}
-              size="lg"
-            />
+            <Avatar src={profile.avatarUrl} name={profile.username} size="lg" />
           </motion.div>
 
-          <div className="flex gap-2 pb-1">
+          <motion.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="pb-1"
+          >
             {isOwner ? (
-              <Button
-                variant="outline"
-                size="sm"
+              <button
                 onClick={() => setEditOpen(true)}
-                className="rounded-full border-border hover:border-primary/50 hover:bg-primary/5 transition-all font-semibold text-xs h-8 px-4"
+                className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-border hover:border-primary/40 hover:bg-primary/5 transition-all text-sm font-semibold"
               >
-                <Edit3 className="w-3 h-3 mr-1.5" />
-                Edit Profile
-              </Button>
+                <Edit3 className="w-3.5 h-3.5" />
+                Edit profile
+              </button>
             ) : (
-              <Button
-                size="sm"
+              <button
                 onClick={handleFollow}
                 disabled={followMutation.isPending}
-                className={`rounded-full font-semibold text-xs h-8 px-4 transition-all ${
+                className={`flex items-center gap-1.5 px-5 py-2 rounded-full font-semibold text-sm transition-all ${
                   profile.isFollowing
-                    ? "bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border"
-                    : "bg-primary text-primary-foreground hover:bg-primary/90 shadow-[0_0_12px_rgba(0,255,128,0.35)]"
+                    ? "border border-border hover:border-destructive/40 hover:text-destructive hover:bg-destructive/5"
+                    : "bg-primary text-primary-foreground shadow-[0_0_16px_rgba(0,255,128,0.35)] hover:shadow-[0_0_24px_rgba(0,255,128,0.45)]"
                 }`}
               >
                 {followMutation.isPending ? (
-                  <Loader2 className="w-3 h-3 animate-spin" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : profile.isFollowing ? (
-                  <><UserCheck className="w-3 h-3 mr-1.5" />Following</>
+                  <><UserCheck className="w-3.5 h-3.5" />Following</>
                 ) : (
-                  <><UserPlus className="w-3 h-3 mr-1.5" />Follow</>
+                  <><UserPlus className="w-3.5 h-3.5" />Follow</>
                 )}
-              </Button>
+              </button>
             )}
-          </div>
+          </motion.div>
         </div>
 
         {/* Identity */}
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="px-4 space-y-1 mb-4"
+          transition={{ delay: 0.12 }}
+          className="px-4 mb-4 space-y-1"
         >
-          <h1 className="text-xl font-bold tracking-tight leading-tight">
+          <h1 className="text-xl font-black tracking-tight leading-tight">
             {profile.displayName || profile.username}
           </h1>
           <p className="text-sm text-muted-foreground font-mono">@{profile.username}</p>
           {profile.bio && (
-            <p className="text-sm text-foreground/85 leading-relaxed pt-1">{profile.bio}</p>
+            <p className="text-sm text-foreground/80 leading-relaxed pt-1.5">{profile.bio}</p>
+          )}
+          {joinedDate && (
+            <div className="flex items-center gap-1.5 pt-1.5">
+              <Calendar className="w-3.5 h-3.5 text-muted-foreground/50" />
+              <span className="text-xs text-muted-foreground/60">Joined {joinedDate}</span>
+            </div>
           )}
         </motion.div>
 
         {/* Stats */}
         <motion.div
-          initial={{ opacity: 0, y: 8 }}
+          initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.15 }}
-          className="px-4 mb-4"
+          transition={{ delay: 0.16 }}
+          className="px-4 mb-3"
         >
-          <div className="flex items-center gap-6 py-3 border-y border-border/50">
+          <div className="flex items-center gap-8 py-3 border-y border-border/40">
             <Stat value={profile.postCount} label="Posts" />
-            <div className="w-px h-6 bg-border/60" />
             <Stat value={profile.followingCount} label="Following" />
-            <div className="w-px h-6 bg-border/60" />
             <Stat value={profile.followerCount} label="Followers" />
           </div>
         </motion.div>
@@ -545,14 +664,22 @@ export default function ProfilePage() {
               post={(profile as any).pinnedPost}
               isOwner={isOwner}
               onUnpin={() => handlePin(null)}
+              currentUserId={userId}
             />
           )}
         </AnimatePresence>
 
-        {/* Posts */}
-        <div className="border-t border-border/50">
-          <div className="px-4 py-2.5 flex items-center gap-2">
-            <p className="text-xs uppercase tracking-widest text-muted-foreground font-semibold">Transmissions</p>
+        {/* Posts section */}
+        <div>
+          <div className="px-4 py-3 flex items-center gap-2 border-b border-border/40">
+            <p className="text-xs font-bold uppercase tracking-[0.15em] text-muted-foreground">
+              Posts
+            </p>
+            {profile.postCount > 0 && (
+              <span className="text-xs text-muted-foreground/50 font-mono">
+                {profile.postCount}
+              </span>
+            )}
           </div>
 
           {postsLoading ? (
@@ -561,7 +688,7 @@ export default function ProfilePage() {
                 <div key={i} className="flex gap-3 animate-pulse">
                   <Skeleton className="w-10 h-10 rounded-full shrink-0" />
                   <div className="flex-1 space-y-2">
-                    <Skeleton className="h-3 w-32" />
+                    <Skeleton className="h-3 w-36" />
                     <Skeleton className="h-3 w-full" />
                     <Skeleton className="h-3 w-3/4" />
                   </div>
@@ -569,7 +696,7 @@ export default function ProfilePage() {
               ))}
             </div>
           ) : postsData?.posts?.length ? (
-            <div className="divide-y divide-border/50">
+            <div className="divide-y divide-border/40">
               {postsData.posts.map((post, i) => (
                 <motion.div
                   key={post.id}
@@ -582,14 +709,15 @@ export default function ProfilePage() {
                     isOwner={isOwner}
                     isPinned={post.id === pinnedPostId}
                     onPin={handlePin}
+                    currentUserId={userId}
                   />
                 </motion.div>
               ))}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center py-16 text-muted-foreground gap-2">
-              <div className="w-12 h-12 rounded-full bg-secondary/50 flex items-center justify-center">
-                <Edit3 className="w-5 h-5 opacity-40" />
+            <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
+              <div className="w-14 h-14 rounded-full bg-secondary/40 flex items-center justify-center">
+                <Edit3 className="w-5 h-5 opacity-30" />
               </div>
               <p className="text-sm">No posts yet.</p>
             </div>
@@ -604,6 +732,7 @@ export default function ProfilePage() {
         initial={editInitial}
         onSave={handleSave}
         saving={updateMutation.isPending}
+        userId={userId}
       />
     </div>
   );
