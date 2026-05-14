@@ -568,9 +568,7 @@ export default function ProfilePage() {
           {profile.bannerUrl ? (
             <img src={profile.bannerUrl} alt="Banner" className="w-full h-full object-cover" />
           ) : (
-            <div className="w-full h-full bg-gradient-to-br from-primary/15 via-primary/5 to-transparent">
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(0,255,128,0.15),transparent_60%)]" />
-            </div>
+            <div className="w-full h-full bg-black" />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-background via-background/10 to-transparent" />
         </div>
