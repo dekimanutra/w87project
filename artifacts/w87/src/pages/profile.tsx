@@ -576,7 +576,7 @@ export default function ProfilePage() {
         </div>
 
         {/* Avatar + action row */}
-        <div className="px-4 -mt-14 flex items-end justify-between mb-4">
+        <div className="relative z-40 px-4 -mt-14 flex items-end justify-between mb-4">
           <motion.div
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
