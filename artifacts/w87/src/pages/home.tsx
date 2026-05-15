@@ -77,13 +77,13 @@ export default function Home() {
       {/* Header */}
       <header className="sticky top-0 z-40 bg-black/90 backdrop-blur-xl border-b border-border">
         <div className="flex items-center justify-center h-12 px-4 relative">
-          <motion.h1
+          <motion.img
+            src="/logo.png"
+            alt="W87"
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
-            className="text-xl font-black tracking-tight text-foreground"
-          >
-            W87
-          </motion.h1>
+            className="h-7 w-auto object-contain"
+          />
           <button
             onClick={() => refetch()}
             disabled={isFetching}
