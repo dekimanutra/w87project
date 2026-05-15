@@ -280,21 +280,21 @@ function EditDrawer({
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={{ type: "spring", damping: 32, stiffness: 380 }}
-            className="fixed bottom-0 left-0 right-0 z-50 bg-card rounded-t-3xl border-t border-border shadow-2xl max-w-[480px] mx-auto"
+            className="fixed bottom-0 left-0 right-0 z-50 bg-card rounded-t-3xl border-t border-border shadow-2xl max-w-[480px] mx-auto flex flex-col max-h-[92vh]"
           >
             {/* Handle */}
-            <div className="flex justify-center pt-3 pb-1">
+            <div className="flex justify-center pt-3 pb-1 shrink-0">
               <div className="w-10 h-1 rounded-full bg-border" />
             </div>
 
-            <div className="flex items-center justify-between px-4 py-3">
+            <div className="flex items-center justify-between px-4 py-3 shrink-0">
               <h2 className="font-bold text-base">Edit Profile</h2>
               <button onClick={onClose} className="p-1.5 rounded-full hover:bg-secondary transition-colors">
                 <X className="w-4 h-4 text-muted-foreground" />
               </button>
             </div>
 
-            <div className="px-4 pb-8 space-y-5 max-h-[72vh] overflow-y-auto">
+            <div className="px-4 space-y-5 overflow-y-auto flex-1 pb-4">
               {/* Avatar picker */}
               <div>
                 <p className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Avatar</p>
@@ -417,6 +417,10 @@ function EditDrawer({
                 </div>
               </div>
 
+            </div>
+
+            {/* Save button — always visible, outside scroll */}
+            <div className="px-4 py-4 shrink-0 border-t border-border/60">
               <button
                 onClick={() => onSave(data)}
                 disabled={isBusy}
