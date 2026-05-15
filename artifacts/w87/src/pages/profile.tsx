@@ -479,6 +479,8 @@ export default function ProfilePage() {
     query: { enabled: !!username, queryKey: getGetUserProfileQueryKey(username) },
   });
 
+  const [tab, setTab] = useState<"posts" | "reposts">("posts");
+
   const { data: postsData, isLoading: postsLoading } = useGetUserPosts(username, {
     query: { enabled: !!username, queryKey: getGetUserPostsQueryKey(username) },
   });
@@ -486,8 +488,6 @@ export default function ProfilePage() {
   const { data: repostsData, isLoading: repostsLoading } = useGetUserReposts(username, {
     query: { enabled: !!username && tab === "reposts", queryKey: getGetUserRepostsQueryKey(username) },
   });
-
-  const [tab, setTab] = useState<"posts" | "reposts">("posts");
 
   const followMutation = useFollowUser();
   const updateMutation = useUpdateProfile();
@@ -734,60 +734,117 @@ export default function ProfilePage() {
           )}
         </AnimatePresence>
 
-        {/* Posts section */}
-        <div>
-          <div className="px-4 py-3 flex items-center gap-2 border-b border-border/40">
-            <p className="text-xs font-bold uppercase tracking-[0.15em] text-muted-foreground">
-              Posts
-            </p>
-            {profile.postCount > 0 && (
-              <span className="text-xs text-muted-foreground/50 font-mono">
-                {profile.postCount}
-              </span>
+        {/* Tab switcher */}
+        <div className="flex border-b border-border/40">
+          <button
+            onClick={() => setTab("posts")}
+            className={`flex-1 py-3 text-xs font-bold uppercase tracking-[0.12em] transition-colors text-center ${
+              tab === "posts" ? "text-foreground border-b-2 border-primary" : "text-muted-foreground/60 hover:text-muted-foreground"
+            }`}
+          >
+            Posts
+          </button>
+          <button
+            onClick={() => setTab("reposts")}
+            className={`flex-1 py-3 text-xs font-bold uppercase tracking-[0.12em] transition-colors text-center ${
+              tab === "reposts" ? "text-foreground border-b-2 border-primary" : "text-muted-foreground/60 hover:text-muted-foreground"
+            }`}
+          >
+            Reposts
+          </button>
+        </div>
+
+        {/* Posts tab */}
+        {tab === "posts" && (
+          <div>
+            {postsLoading ? (
+              <div className="p-4 space-y-5">
+                {[1, 2, 3].map(i => (
+                  <div key={i} className="flex gap-3 animate-pulse">
+                    <Skeleton className="w-10 h-10 rounded-full shrink-0" />
+                    <div className="flex-1 space-y-2">
+                      <Skeleton className="h-3 w-36" />
+                      <Skeleton className="h-3 w-full" />
+                      <Skeleton className="h-3 w-3/4" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : postsData?.posts?.length ? (
+              <div className="divide-y divide-border/40">
+                {postsData.posts.map((post, i) => (
+                  <motion.div
+                    key={post.id}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.04 }}
+                  >
+                    <ProfilePostRow
+                      post={post}
+                      isOwner={isOwner}
+                      isPinned={post.id === pinnedPostId}
+                      onPin={handlePin}
+                      currentUserId={userId}
+                    />
+                  </motion.div>
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
+                <div className="w-14 h-14 rounded-full bg-secondary/40 flex items-center justify-center">
+                  <Edit3 className="w-5 h-5 opacity-30" />
+                </div>
+                <p className="text-sm">No posts yet.</p>
+              </div>
             )}
           </div>
+        )}
 
-          {postsLoading ? (
-            <div className="p-4 space-y-5">
-              {[1, 2, 3].map(i => (
-                <div key={i} className="flex gap-3 animate-pulse">
-                  <Skeleton className="w-10 h-10 rounded-full shrink-0" />
-                  <div className="flex-1 space-y-2">
-                    <Skeleton className="h-3 w-36" />
-                    <Skeleton className="h-3 w-full" />
-                    <Skeleton className="h-3 w-3/4" />
+        {/* Reposts tab */}
+        {tab === "reposts" && (
+          <div>
+            {repostsLoading ? (
+              <div className="p-4 space-y-5">
+                {[1, 2, 3].map(i => (
+                  <div key={i} className="flex gap-3 animate-pulse">
+                    <Skeleton className="w-10 h-10 rounded-full shrink-0" />
+                    <div className="flex-1 space-y-2">
+                      <Skeleton className="h-3 w-36" />
+                      <Skeleton className="h-3 w-full" />
+                      <Skeleton className="h-3 w-3/4" />
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          ) : postsData?.posts?.length ? (
-            <div className="divide-y divide-border/40">
-              {postsData.posts.map((post, i) => (
-                <motion.div
-                  key={post.id}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.04 }}
-                >
-                  <ProfilePostRow
-                    post={post}
-                    isOwner={isOwner}
-                    isPinned={post.id === pinnedPostId}
-                    onPin={handlePin}
-                    currentUserId={userId}
-                  />
-                </motion.div>
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
-              <div className="w-14 h-14 rounded-full bg-secondary/40 flex items-center justify-center">
-                <Edit3 className="w-5 h-5 opacity-30" />
+                ))}
               </div>
-              <p className="text-sm">No posts yet.</p>
-            </div>
-          )}
-        </div>
+            ) : repostsData && repostsData.length > 0 ? (
+              <div className="divide-y divide-border/40">
+                {repostsData.map((post, i) => (
+                  <motion.div
+                    key={post.id}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.04 }}
+                  >
+                    <div className="px-4 pt-2 pb-0">
+                      <div className="flex items-center gap-1.5 text-xs text-emerald-400/70 ml-12">
+                        <Repeat2 className="w-3 h-3" />
+                        <span>Reposted</span>
+                      </div>
+                    </div>
+                    <PostCard post={post} currentUserId={userId} />
+                  </motion.div>
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
+                <div className="w-14 h-14 rounded-full bg-secondary/40 flex items-center justify-center">
+                  <Repeat2 className="w-5 h-5 opacity-30" />
+                </div>
+                <p className="text-sm">No reposts yet.</p>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Edit drawer */}
