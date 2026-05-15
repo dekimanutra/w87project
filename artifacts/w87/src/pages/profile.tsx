@@ -3,10 +3,12 @@ import { useRoute, useLocation } from "wouter";
 import {
   useGetUserProfile,
   useGetUserPosts,
+  useGetUserReposts,
   useFollowUser,
   useUpdateProfile,
   getGetUserProfileQueryKey,
   getGetUserPostsQueryKey,
+  getGetUserRepostsQueryKey,
   Post,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -26,6 +28,8 @@ import {
   X,
   Calendar,
   Camera,
+  Link2,
+  Repeat2,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/hooks/use-toast";
@@ -182,11 +186,14 @@ function ProfilePostRow({
 
 // ─── Edit drawer ──────────────────────────────────────────────────────────────
 
+type ProfileLink = { label: string; url: string };
+
 type EditData = {
   displayName: string;
   bio: string;
   avatarUrl: string;
   bannerUrl: string;
+  links: ProfileLink[];
 };
 
 function EditDrawer({
@@ -210,6 +217,8 @@ function EditDrawer({
   const avatarRef = useRef<HTMLInputElement>(null);
   const bannerRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  const [newLinkLabel, setNewLinkLabel] = useState("");
+  const [newLinkUrl, setNewLinkUrl] = useState("");
 
   useEffect(() => {
     if (open) setData(initial);
@@ -361,6 +370,53 @@ function EditDrawer({
                 />
               </div>
 
+              {/* Links */}
+              <div>
+                <p className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Links</p>
+                <div className="space-y-2">
+                  {data.links.map((link, idx) => (
+                    <div key={idx} className="flex items-center gap-2 bg-background border border-border rounded-lg px-3 py-2">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate">{link.label}</p>
+                        <p className="text-xs text-muted-foreground truncate">{link.url}</p>
+                      </div>
+                      <button
+                        onClick={() => setData(d => ({ ...d, links: d.links.filter((_, i) => i !== idx) }))}
+                        className="p-1 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                  <div className="flex gap-2">
+                    <input
+                      value={newLinkLabel}
+                      onChange={e => setNewLinkLabel(e.target.value)}
+                      placeholder="Label"
+                      className="flex-1 bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-primary/50 transition-colors"
+                    />
+                    <input
+                      value={newLinkUrl}
+                      onChange={e => setNewLinkUrl(e.target.value)}
+                      placeholder="https://..."
+                      className="flex-[2] bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-primary/50 transition-colors"
+                    />
+                    <button
+                      onClick={() => {
+                        if (!newLinkLabel.trim() || !newLinkUrl.trim()) return;
+                        setData(d => ({ ...d, links: [...d.links, { label: newLinkLabel.trim(), url: newLinkUrl.trim() }] }));
+                        setNewLinkLabel("");
+                        setNewLinkUrl("");
+                      }}
+                      disabled={!newLinkLabel.trim() || !newLinkUrl.trim()}
+                      className="px-3 py-2 rounded-lg bg-foreground text-background text-sm font-semibold disabled:opacity-40 transition-all"
+                    >
+                      Add
+                    </button>
+                  </div>
+                </div>
+              </div>
+
               <button
                 onClick={() => onSave(data)}
                 disabled={isBusy}
@@ -427,6 +483,12 @@ export default function ProfilePage() {
     query: { enabled: !!username, queryKey: getGetUserPostsQueryKey(username) },
   });
 
+  const { data: repostsData, isLoading: repostsLoading } = useGetUserReposts(username, {
+    query: { enabled: !!username && tab === "reposts", queryKey: getGetUserRepostsQueryKey(username) },
+  });
+
+  const [tab, setTab] = useState<"posts" | "reposts">("posts");
+
   const followMutation = useFollowUser();
   const updateMutation = useUpdateProfile();
 
@@ -448,7 +510,7 @@ export default function ProfilePage() {
 
   const handleSave = (data: EditData) => {
     updateMutation.mutate(
-      { data },
+      { data: { ...data, links: data.links } },
       {
         onSuccess: () => {
           setEditOpen(false);
@@ -492,6 +554,7 @@ export default function ProfilePage() {
     bio: profile.bio || "",
     avatarUrl: profile.avatarUrl || "",
     bannerUrl: profile.bannerUrl || "",
+    links: (profile as any).links || [],
   };
 
   const pinnedPostId = (profile as any).pinnedPost?.id ?? null;
@@ -619,6 +682,23 @@ export default function ProfilePage() {
           <p className="text-sm text-muted-foreground font-mono">@{profile.username}</p>
           {profile.bio && (
             <p className="text-sm text-foreground/80 leading-relaxed pt-1.5">{profile.bio}</p>
+          )}
+          {(profile as any).links?.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 pt-1.5">
+              {(profile as any).links.map((link: ProfileLink, i: number) => (
+                <a
+                  key={i}
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1 text-xs text-primary hover:underline transition-colors"
+                  onClick={e => e.stopPropagation()}
+                >
+                  <Link2 className="w-3 h-3" />
+                  {link.label}
+                </a>
+              ))}
+            </div>
           )}
           {joinedDate && (
             <div className="flex items-center gap-1.5 pt-1.5">

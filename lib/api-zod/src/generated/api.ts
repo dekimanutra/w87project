@@ -38,6 +38,8 @@ export const GetFeedResponse = zod.object({
       likeCount: zod.number(),
       replyCount: zod.number(),
       isLiked: zod.boolean(),
+      isReposted: zod.boolean(),
+      repostCount: zod.number(),
       parentId: zod.string().nullish(),
       imageUrl: zod.string().nullish(),
       createdAt: zod.string(),
@@ -77,6 +79,8 @@ export const GetPostResponse = zod.object({
   likeCount: zod.number(),
   replyCount: zod.number(),
   isLiked: zod.boolean(),
+  isReposted: zod.boolean(),
+  repostCount: zod.number(),
   parentId: zod.string().nullish(),
   imageUrl: zod.string().nullish(),
   createdAt: zod.string(),
@@ -122,6 +126,8 @@ export const GetPostRepliesResponseItem = zod.object({
   likeCount: zod.number(),
   replyCount: zod.number(),
   isLiked: zod.boolean(),
+  isReposted: zod.boolean(),
+  repostCount: zod.number(),
   parentId: zod.string().nullish(),
   imageUrl: zod.string().nullish(),
   createdAt: zod.string(),
@@ -141,6 +147,47 @@ export const ReplyToPostBody = zod.object({
   content: zod.string().min(1).max(replyToPostBodyContentMax),
   imageUrl: zod.string().nullish(),
 });
+
+/**
+ * @summary Repost or undo repost a post
+ */
+export const RepostPostParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const RepostPostResponse = zod.object({
+  reposted: zod.boolean(),
+  repostCount: zod.number(),
+});
+
+/**
+ * @summary Get user's reposts
+ */
+export const GetUserRepostsParams = zod.object({
+  username: zod.coerce.string(),
+});
+
+export const GetUserRepostsResponseItem = zod.object({
+  id: zod.string(),
+  content: zod.string(),
+  author: zod.object({
+    id: zod.string(),
+    username: zod.string(),
+    displayName: zod.string(),
+    avatarUrl: zod.string().nullish(),
+    bio: zod.string().nullish(),
+    createdAt: zod.string(),
+  }),
+  likeCount: zod.number(),
+  replyCount: zod.number(),
+  isLiked: zod.boolean(),
+  isReposted: zod.boolean(),
+  repostCount: zod.number(),
+  parentId: zod.string().nullish(),
+  imageUrl: zod.string().nullish(),
+  createdAt: zod.string(),
+});
+export const GetUserRepostsResponse = zod.array(GetUserRepostsResponseItem);
 
 /**
  * @summary Get user profile
@@ -184,6 +231,8 @@ export const GetUserProfileResponse = zod.object({
         likeCount: zod.number(),
         replyCount: zod.number(),
         isLiked: zod.boolean(),
+        isReposted: zod.boolean(),
+        repostCount: zod.number(),
         parentId: zod.string().nullish(),
         imageUrl: zod.string().nullish(),
         createdAt: zod.string(),
@@ -217,6 +266,8 @@ export const GetUserPostsResponse = zod.object({
       likeCount: zod.number(),
       replyCount: zod.number(),
       isLiked: zod.boolean(),
+      isReposted: zod.boolean(),
+      repostCount: zod.number(),
       parentId: zod.string().nullish(),
       imageUrl: zod.string().nullish(),
       createdAt: zod.string(),
@@ -291,6 +342,8 @@ export const UpdateProfileResponse = zod.object({
         likeCount: zod.number(),
         replyCount: zod.number(),
         isLiked: zod.boolean(),
+        isReposted: zod.boolean(),
+        repostCount: zod.number(),
         parentId: zod.string().nullish(),
         imageUrl: zod.string().nullish(),
         createdAt: zod.string(),

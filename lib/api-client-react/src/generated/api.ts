@@ -31,6 +31,7 @@ import type {
   Post,
   PostInput,
   ProfileUpdate,
+  RepostResult,
   UnreadCount,
   UserProfile,
 } from "./api.schemas";
@@ -709,6 +710,178 @@ export const useReplyToPost = <
 > => {
   return useMutation(getReplyToPostMutationOptions(options));
 };
+
+/**
+ * @summary Repost or undo repost a post
+ */
+export const getRepostPostUrl = (id: string) => {
+  return `/api/posts/${id}/repost`;
+};
+
+export const repostPost = async (
+  id: string,
+  options?: RequestInit,
+): Promise<RepostResult> => {
+  return customFetch<RepostResult>(getRepostPostUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getRepostPostMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof repostPost>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof repostPost>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["repostPost"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof repostPost>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return repostPost(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RepostPostMutationResult = NonNullable<
+  Awaited<ReturnType<typeof repostPost>>
+>;
+
+export type RepostPostMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Repost or undo repost a post
+ */
+export const useRepostPost = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof repostPost>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof repostPost>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getRepostPostMutationOptions(options));
+};
+
+/**
+ * @summary Get user's reposts
+ */
+export const getGetUserRepostsUrl = (username: string) => {
+  return `/api/users/${username}/reposts`;
+};
+
+export const getUserReposts = async (
+  username: string,
+  options?: RequestInit,
+): Promise<Post[]> => {
+  return customFetch<Post[]>(getGetUserRepostsUrl(username), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetUserRepostsQueryKey = (username: string) => {
+  return [`/api/users/${username}/reposts`] as const;
+};
+
+export const getGetUserRepostsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getUserReposts>>,
+  TError = ErrorType<unknown>,
+>(
+  username: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getUserReposts>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetUserRepostsQueryKey(username);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getUserReposts>>> = ({
+    signal,
+  }) => getUserReposts(username, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!username,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getUserReposts>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetUserRepostsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getUserReposts>>
+>;
+export type GetUserRepostsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get user's reposts
+ */
+
+export function useGetUserReposts<
+  TData = Awaited<ReturnType<typeof getUserReposts>>,
+  TError = ErrorType<unknown>,
+>(
+  username: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getUserReposts>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetUserRepostsQueryOptions(username, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Get user profile

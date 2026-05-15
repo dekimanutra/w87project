@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { db, postsTable, usersTable, likesTable, notificationsTable } from "@workspace/db";
+import { db, postsTable, usersTable, likesTable, repostsTable, notificationsTable } from "@workspace/db";
 import { eq, desc, and, sql } from "drizzle-orm";
 import { requireAuth, type AuthenticatedRequest } from "../middlewares/auth";
 import { CreatePostBody, ReplyToPostBody } from "@workspace/api-zod";
@@ -10,6 +10,8 @@ function buildPostResponse(
   post: typeof postsTable.$inferSelect,
   author: typeof usersTable.$inferSelect,
   isLiked: boolean,
+  isReposted: boolean = false,
+  repostCount: number = 0,
 ) {
   return {
     id: post.id,
@@ -19,6 +21,8 @@ function buildPostResponse(
     likeCount: post.likeCount,
     replyCount: post.replyCount,
     isLiked,
+    isReposted,
+    repostCount,
     createdAt: post.createdAt.toISOString(),
     author: {
       id: author.id,
@@ -217,6 +221,53 @@ router.post("/posts/:id/replies", requireAuth, async (req: AuthenticatedRequest,
 
   const author = req.userRecord!;
   res.status(201).json(buildPostResponse(reply, author, false));
+});
+
+router.post("/posts/:id/repost", requireAuth, async (req: AuthenticatedRequest, res): Promise<void> => {
+  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const userId = req.userId!;
+
+  const [post] = await db.select().from(postsTable).where(eq(postsTable.id, id));
+  if (!post) {
+    res.status(404).json({ error: "Post not found" });
+    return;
+  }
+
+  const [existing] = await db
+    .select()
+    .from(repostsTable)
+    .where(and(eq(repostsTable.userId, userId), eq(repostsTable.postId, id)));
+
+  if (existing) {
+    await db
+      .delete(repostsTable)
+      .where(and(eq(repostsTable.userId, userId), eq(repostsTable.postId, id)));
+    await db
+      .update(postsTable)
+      .set({ repostCount: sql`GREATEST(${postsTable.repostCount} - 1, 0)` })
+      .where(eq(postsTable.id, id));
+    const [updated] = await db.select().from(postsTable).where(eq(postsTable.id, id));
+    res.json({ reposted: false, repostCount: updated?.repostCount ?? 0 });
+  } else {
+    await db.insert(repostsTable).values({ userId, postId: id });
+    await db
+      .update(postsTable)
+      .set({ repostCount: sql`${postsTable.repostCount} + 1` })
+      .where(eq(postsTable.id, id));
+    const [updated] = await db.select().from(postsTable).where(eq(postsTable.id, id));
+
+    if (post.authorId !== userId) {
+      await db.insert(notificationsTable).values({
+        userId: post.authorId,
+        actorId: userId,
+        type: "repost",
+        postId: id,
+        postContent: post.content.slice(0, 100),
+      });
+    }
+
+    res.json({ reposted: true, repostCount: updated?.repostCount ?? 0 });
+  }
 });
 
 export default router;

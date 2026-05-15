@@ -172,6 +172,46 @@ paths:
               schema:
                 $ref: "#/components/schemas/Post"
 
+  /posts/{id}/repost:
+    post:
+      operationId: repostPost
+      tags: [posts]
+      summary: Repost or undo repost a post
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Repost toggled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RepostResult"
+
+  /users/{username}/reposts:
+    get:
+      operationId: getUserReposts
+      tags: [users]
+      summary: Get user's reposts
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of reposted posts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Post"
+
   /users/{username}:
     get:
       operationId: getUserProfile
@@ -462,7 +502,7 @@ components:
 
     Post:
       type: object
-      required: [id, content, author, likeCount, replyCount, isLiked, createdAt]
+      required: [id, content, author, likeCount, replyCount, isLiked, isReposted, repostCount, createdAt]
       properties:
         id:
           type: string
@@ -476,6 +516,10 @@ components:
           type: integer
         isLiked:
           type: boolean
+        isReposted:
+          type: boolean
+        repostCount:
+          type: integer
         parentId:
           type: ["string", "null"]
         imageUrl:
@@ -512,6 +556,15 @@ components:
         liked:
           type: boolean
         likeCount:
+          type: integer
+
+    RepostResult:
+      type: object
+      required: [reposted, repostCount]
+      properties:
+        reposted:
+          type: boolean
+        repostCount:
           type: integer
 
     FollowResult:

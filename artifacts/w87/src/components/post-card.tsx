@@ -5,9 +5,11 @@ import { formatDistanceToNow } from "date-fns";
 import {
   Post,
   useLikePost,
+  useRepostPost,
   useDeletePost,
   getGetFeedQueryKey,
   getGetUserPostsQueryKey,
+  getGetUserRepostsQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
@@ -59,10 +61,13 @@ function ActionButton({ icon: Icon, count, active, activeColor, fill, onClick, l
 export function PostCard({ post, currentUserId, showThreadLine = false, onReply }: PostCardProps) {
   const queryClient = useQueryClient();
   const likeMutation = useLikePost();
+  const repostMutation = useRepostPost();
   const deleteMutation = useDeletePost();
 
   const [liked, setLiked] = useState(post.isLiked);
   const [likeCount, setLikeCount] = useState(post.likeCount);
+  const [reposted, setReposted] = useState(post.isReposted ?? false);
+  const [repostCount, setRepostCount] = useState(post.repostCount ?? 0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -77,6 +82,28 @@ export function PostCard({ post, currentUserId, showThreadLine = false, onReply 
       {
         onSuccess: (d) => { setLiked(d.liked); setLikeCount(d.likeCount); },
         onError: () => { setLiked(post.isLiked); setLikeCount(post.likeCount); },
+      }
+    );
+  };
+
+  const handleRepost = (e: React.MouseEvent) => {
+    e.preventDefault(); e.stopPropagation();
+    setReposted(v => !v);
+    setRepostCount(c => reposted ? c - 1 : c + 1);
+    repostMutation.mutate(
+      { id: post.id },
+      {
+        onSuccess: (d) => {
+          setReposted(d.reposted);
+          setRepostCount(d.repostCount);
+          queryClient.invalidateQueries({ queryKey: ["feed"] });
+          queryClient.invalidateQueries({ queryKey: getGetUserPostsQueryKey(post.author.username) });
+          queryClient.invalidateQueries({ queryKey: getGetUserRepostsQueryKey(post.author.username) });
+        },
+        onError: () => {
+          setReposted(post.isReposted ?? false);
+          setRepostCount(post.repostCount ?? 0);
+        },
       }
     );
   };
@@ -234,8 +261,13 @@ export function PostCard({ post, currentUserId, showThreadLine = false, onReply 
           />
           <ActionButton
             icon={Repeat2}
+            count={repostCount}
+            active={reposted}
+            activeColor="text-emerald-400"
+            fill={reposted}
             label="Repost"
-            onClick={e => { e.preventDefault(); e.stopPropagation(); }}
+            onClick={handleRepost}
+            disabled={repostMutation.isPending}
           />
           <ActionButton
             icon={Heart}

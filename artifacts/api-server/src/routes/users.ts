@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
-import { db, usersTable, postsTable, likesTable, followsTable, notificationsTable } from "@workspace/db";
-import { eq, desc, and, sql } from "drizzle-orm";
+import { db, usersTable, postsTable, likesTable, repostsTable, followsTable, notificationsTable } from "@workspace/db";
+import { eq, desc, and, sql, inArray } from "drizzle-orm";
 import { requireAuth, type AuthenticatedRequest } from "../middlewares/auth";
 import { UpdateProfileBody } from "@workspace/api-zod";
 
@@ -165,6 +165,7 @@ router.get("/users/:username", requireAuth, async (req: AuthenticatedRequest, re
     avatarUrl: user.avatarUrl,
     bannerUrl: user.bannerUrl,
     bio: user.bio,
+    links: user.links ?? [],
     followerCount: user.followerCount,
     followingCount: user.followingCount,
     postCount: user.postCount,
@@ -219,6 +220,76 @@ router.get("/users/:username/posts", requireAuth, async (req: AuthenticatedReque
     })),
     nextCursor: null,
   });
+});
+
+router.get("/users/:username/reposts", requireAuth, async (req: AuthenticatedRequest, res): Promise<void> => {
+  const username = Array.isArray(req.params.username) ? req.params.username[0] : req.params.username;
+  const userId = req.userId!;
+
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.username, username));
+  if (!user) {
+    res.status(404).json({ error: "User not found" });
+    return;
+  }
+
+  const reposts = await db
+    .select()
+    .from(repostsTable)
+    .where(eq(repostsTable.userId, user.id))
+    .orderBy(desc(repostsTable.createdAt))
+    .limit(20);
+
+  const postIds = reposts.map((r) => r.postId);
+  let postsMap: Record<string, typeof postsTable.$inferSelect> = {};
+  let authorsMap: Record<string, typeof usersTable.$inferSelect> = {};
+  let likedSet = new Set<string>();
+  if (postIds.length > 0) {
+    const posts = await db
+      .select()
+      .from(postsTable)
+      .where(inArray(postsTable.id, postIds));
+    posts.forEach((p) => { postsMap[p.id] = p; });
+
+    const authorIds = [...new Set(posts.map((p) => p.authorId))];
+    const authors = await db
+      .select()
+      .from(usersTable)
+      .where(inArray(usersTable.id, authorIds));
+    authors.forEach((a) => { authorsMap[a.id] = a; });
+
+    const likes = await db.select().from(likesTable).where(eq(likesTable.userId, userId));
+    likedSet = new Set(likes.filter((l) => postIds.includes(l.postId)).map((l) => l.postId));
+  }
+
+  const orderedPosts = reposts
+    .map((r) => {
+      const p = postsMap[r.postId];
+      const a = p ? authorsMap[p.authorId] : undefined;
+      if (!p || !a) return null;
+      return {
+        id: p.id,
+        content: p.content,
+        imageUrl: p.imageUrl,
+        parentId: p.parentId,
+        likeCount: p.likeCount,
+        replyCount: p.replyCount,
+        isLiked: likedSet.has(p.id),
+        isReposted: true,
+        repostCount: p.repostCount,
+        createdAt: p.createdAt.toISOString(),
+        author: {
+          id: a.id,
+          username: a.username,
+          displayName: a.displayName,
+          avatarUrl: a.avatarUrl,
+          bio: a.bio,
+          createdAt: a.createdAt.toISOString(),
+        },
+      };
+    })
+    .filter(Boolean);
+
+  res.json(orderedPosts);
 });
 
 router.post("/users/:username/follow", requireAuth, async (req: AuthenticatedRequest, res): Promise<void> => {

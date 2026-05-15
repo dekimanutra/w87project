@@ -32,6 +32,8 @@ export interface Post {
   likeCount: number;
   replyCount: number;
   isLiked: boolean;
+  isReposted: boolean;
+  repostCount: number;
   /** @nullable */
   parentId?: string | null;
   /** @nullable */
@@ -95,6 +97,11 @@ export interface FeedResponse {
 export interface LikeResult {
   liked: boolean;
   likeCount: number;
+}
+
+export interface RepostResult {
+  reposted: boolean;
+  repostCount: number;
 }
 
 export interface FollowResult {

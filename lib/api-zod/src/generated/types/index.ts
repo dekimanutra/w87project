@@ -24,6 +24,7 @@ export * from "./post";
 export * from "./postInput";
 export * from "./profileUpdate";
 export * from "./profileUpdateLinksItem";
+export * from "./repostResult";
 export * from "./unreadCount";
 export * from "./user";
 export * from "./userProfile";

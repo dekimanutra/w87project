@@ -11,6 +11,7 @@ export const postsTable = pgTable("posts", {
   imageUrl: text("image_url"),
   likeCount: integer("like_count").notNull().default(0),
   replyCount: integer("reply_count").notNull().default(0),
+  repostCount: integer("repost_count").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });

@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
-import { db, postsTable, usersTable, likesTable } from "@workspace/db";
-import { eq, desc, lt, and } from "drizzle-orm";
+import { db, postsTable, usersTable, likesTable, repostsTable } from "@workspace/db";
+import { eq, desc, lt, and, sql, inArray } from "drizzle-orm";
 import { requireAuth, type AuthenticatedRequest } from "../middlewares/auth";
 
 const router: IRouter = Router();
@@ -26,12 +26,21 @@ router.get("/feed", requireAuth, async (req: AuthenticatedRequest, res): Promise
 
   const postIds = sliced.map((p) => p.posts.id);
   let likedSet = new Set<string>();
+  let repostedSet = new Set<string>();
+  let repostCounts: Record<string, number> = {};
   if (postIds.length > 0) {
-    const likes = await db
-      .select()
-      .from(likesTable)
-      .where(eq(likesTable.userId, userId));
+    const [likes, reposts, repostCountsRaw] = await Promise.all([
+      db.select().from(likesTable).where(eq(likesTable.userId, userId)),
+      db.select().from(repostsTable).where(eq(repostsTable.userId, userId)),
+      db
+        .select({ postId: repostsTable.postId, count: sql<number>`COUNT(*)::int` })
+        .from(repostsTable)
+        .where(inArray(repostsTable.postId, postIds))
+        .groupBy(repostsTable.postId),
+    ]);
     likedSet = new Set(likes.filter((l) => postIds.includes(l.postId)).map((l) => l.postId));
+    repostedSet = new Set(reposts.filter((r) => postIds.includes(r.postId)).map((r) => r.postId));
+    repostCountsRaw.forEach((rc) => { repostCounts[rc.postId] = rc.count; });
   }
 
   const mappedPosts = sliced
@@ -46,6 +55,8 @@ router.get("/feed", requireAuth, async (req: AuthenticatedRequest, res): Promise
         likeCount: p.posts.likeCount,
         replyCount: p.posts.replyCount,
         isLiked: likedSet.has(p.posts.id),
+        isReposted: repostedSet.has(p.posts.id),
+        repostCount: repostCounts[p.posts.id] ?? 0,
         createdAt: p.posts.createdAt.toISOString(),
         author: {
           id: u.id,

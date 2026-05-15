@@ -14,6 +14,8 @@ export interface Post {
   likeCount: number;
   replyCount: number;
   isLiked: boolean;
+  isReposted: boolean;
+  repostCount: number;
   /** @nullable */
   parentId?: string | null;
   /** @nullable */
