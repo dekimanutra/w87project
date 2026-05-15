@@ -8,13 +8,12 @@ import { useAuth } from "@/hooks/use-auth";
 import { BottomNav } from "@/components/bottom-nav";
 import { Composer } from "@/components/composer";
 import { setAuthTokenGetter } from "@workspace/api-client-react";
-import { supabase } from "@/lib/supabase";
+import { getAuthToken } from "@/lib/auth-token";
 
 // Wire up the Bearer token so every API call includes Authorization header
-setAuthTokenGetter(async () => {
-  const { data } = await supabase.auth.getSession();
-  return data.session?.access_token ?? null;
-});
+// getAuthToken() reads from a module-level variable kept in sync with
+// onAuthStateChange — never blocks, never returns stale null
+setAuthTokenGetter(() => getAuthToken());
 
 // Pages
 import AuthPage from "@/pages/auth";
